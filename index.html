@@ -408,6 +408,22 @@ const BONENKAI = {
     { text: '【フィナーレ】社長が選ぶ「今年のMVP部署」はどこ？', choices: ['営業部', '開発部', '総務部', 'まさかの「全員！」'], correct: -1, time: 25, image: '' },
   ],
 };
+// 準備ほぼなし版：知識問題5問＋会場参加型5問を交互に
+const BONENKAI2 = {
+  title: '2026 忘年会 早押しクイズ大会', mode: 'split', revealFrom: 5,
+  questions: [
+    { text: '大晦日の「除夜の鐘」、一般的につく回数は？', choices: ['108回', '365回', '1,000回', '住職が疲れるまで'], correct: 0, time: 15, image: '' },
+    { text: '日本でいちばん多い名字は？', choices: ['佐藤', '鈴木', '高橋', '田中'], correct: 0, time: 15, image: '' },
+    { text: '【みんなの本音】仕事納めのあと、まずやりたいことは？（多数派を当てたら正解！）', choices: ['とにかく寝る', '飲みに行く', '旅行に出る', '大掃除（えらい）'], correct: -1, time: 20, image: '' },
+    { text: '「クリスマスにフライドチキン」の習慣、始まったのはどこの国？', choices: ['アメリカ', 'イギリス', '日本', 'ドイツ'], correct: 2, time: 20, image: '' },
+    { text: '【挙手アンケート】この会場で「今年、寝坊で遅刻しかけた」人は何割？', choices: ['1割以下', '2〜3割', '4〜5割', '半分以上'], correct: -1, time: 25, image: '' },
+    { text: '年末ジャンボ宝くじ、1等が当たる確率は1枚あたり約何分の1？', choices: ['20万分の1', '200万分の1', '2,000万分の1', '2億分の1'], correct: 2, time: 20, image: '' },
+    { text: '【その場で実演】部長 vs 新入社員のにらめっこ！ 勝つのはどっち？', choices: ['部長', '新入社員', '引き分け', '見ていた社長が先に笑う'], correct: -1, time: 25, image: '' },
+    { text: 'おせち料理に「エビ」が入っている意味は？', choices: ['腰が曲がるまで長生きできるように', '赤い色で魔除け', 'はねて出世するように', '高級だから見栄'], correct: 0, time: 20, image: '' },
+    { text: '【その場で実演】社長が今年の流行語を10秒で言えるのは何個？', choices: ['0個', '1個', '2個', '3個以上'], correct: -1, time: 25, image: '' },
+    { text: '【フィナーレ】社長がその場で書く「来年の漢字一文字」は？', choices: ['挑', '飛', '笑', 'それ以外！'], correct: -1, time: 25, image: '' },
+  ],
+};
 const H = { rolling: false, quiz: null, game: null, peer: null, conns: new Map(), view: 'edit', timer: null, sound: true, botTimers: [], net: 'connecting', saveT: null, autoCloseT: null };
 
 function normQuiz(r) {
@@ -469,7 +485,8 @@ function renderEditor() {
       <div class="row">
         <button class="btn sm" data-act="export">⬇ JSONで書き出し</button>
         <label class="btn sm">⬆ JSONファイルを読み込み<input type="file" accept=".json,application/json" hidden data-k="impfile"></label>
-        <button class="btn sm" data-act="bonenkai">🍻 忘年会テンプレート（10問）</button>
+        <button class="btn sm" data-act="bonenkai">🍻 忘年会テンプレート①（要準備）</button>
+        <button class="btn sm" data-act="bonenkai2">🎉 忘年会テンプレート②（準備ほぼなし）</button>
         <button class="btn sm" data-act="sample">結婚式サンプルに戻す</button>
       </div>
       <details style="margin-top:12px"><summary>🤖 AI（Claude など）に問題を作ってもらう</summary>
@@ -578,6 +595,7 @@ function editorAct(act, el) {
     case 'clearImg': qs[i].image = ''; break;
     case 'sample': if (!confirm('今の問題を消して、結婚式サンプルに戻しますか？')) return; H.quiz = normQuiz(SAMPLE); break;
     case 'bonenkai': if (!confirm('今の問題を消して、忘年会テンプレート（10問）を読み込みますか？')) return; H.quiz = normQuiz(BONENKAI); saveQuiz(); renderEditor(); scrollTo(0, 0); toast('忘年会テンプレートを読み込みました'); return;
+    case 'bonenkai2': if (!confirm('今の問題を消して、忘年会テンプレート②（10問）を読み込みますか？')) return; H.quiz = normQuiz(BONENKAI2); saveQuiz(); renderEditor(); scrollTo(0, 0); toast('忘年会テンプレート②を読み込みました'); return;
     case 'export': {
       const blob = new Blob([JSON.stringify(q, null, 2)], { type: 'application/json' });
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = (q.title || 'quiz').replace(/[\\/:*?"<>|]/g, '_') + '.json'; a.click();
