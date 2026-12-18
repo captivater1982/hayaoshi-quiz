@@ -6,43 +6,46 @@
 <title>みんなで早押しクイズ</title>
 <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-:root{--bg:#0b1026;--panel:#1a2250;--panel2:#121940;--line:#2e3a78;--text:#f3f5ff;--muted:#a7b0d8;--gold:#ffcf3f;--accent:#4f7cff;--ok:#2fd27a;--ng:#ff5a6a}
+:root{--bg:#f3f8fe;--panel:#ffffff;--panel2:#f5f9ff;--line:#cfe0f2;--text:#0c2440;--muted:#5d7593;--gold:#0079D6;--brand:#0079D6;--brand2:#005ea8;--soft:#e8f2fc;--ok:#16a34a;--ng:#e5484d}
 *{box-sizing:border-box}
 html,body{margin:0;min-height:100%}
-body{background:radial-gradient(ellipse at top,#1d2a6b 0%,var(--bg) 65%) fixed var(--bg);color:var(--text);font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP","Yu Gothic UI","Meiryo",system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--text);font-family:"Hiragino Kaku Gothic ProN","Hiragino Sans","Noto Sans JP","Yu Gothic UI","Meiryo",system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
 button{font:inherit;cursor:pointer;color:inherit}
 input,textarea,select{font:inherit;color:var(--text)}
 .muted{color:var(--muted)}
-.btn{background:rgba(255,255,255,.08);border:1px solid var(--line);border-radius:10px;padding:9px 16px;font-weight:700;display:inline-flex;align-items:center;gap:6px}
-.btn:hover{background:rgba(255,255,255,.14)}
-.btn.primary{background:var(--gold);color:#241a00;border-color:transparent}
-.btn.primary:hover{filter:brightness(1.08)}
+.btn{background:#fff;border:1px solid var(--line);border-radius:10px;padding:9px 16px;font-weight:700;display:inline-flex;align-items:center;gap:6px;color:var(--brand2);text-decoration:none}
+.btn:hover{background:var(--soft)}
+.btn.primary{background:var(--brand);color:#fff;border-color:transparent}
+.btn.primary:hover{background:var(--brand2)}
 .btn.sm{padding:6px 12px;font-size:14px}
 .btn.big{padding:14px 30px;font-size:20px}
 .btn.wide{width:100%;justify-content:center;padding:14px}
-.ic{background:transparent;border:1px solid var(--line);border-radius:8px;width:34px;height:34px;flex:none}
-.ic:hover{background:rgba(255,255,255,.1)}
+.ic{background:#fff;border:1px solid var(--line);border-radius:8px;width:34px;height:34px;flex:none;color:var(--brand2)}
+.ic:hover{background:var(--soft)}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#000c;border:1px solid var(--line);padding:12px 20px;border-radius:12px;z-index:99;font-weight:700;max-width:90vw;text-align:center}
+.toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#0c2440ee;color:#fff;padding:12px 20px;border-radius:12px;z-index:99;font-weight:700;max-width:90vw;text-align:center}
 
 /* ---------- editor ---------- */
 .wrap{max-width:880px;margin:0 auto;padding:20px 16px 130px}
-.ed-head h1{font-size:26px;margin:8px 0 4px;color:var(--gold)}
-.ed-head h1 small{font-size:14px;color:var(--muted);font-weight:400;margin-left:8px}
-.ed-head p{margin:0;color:var(--muted);font-size:14px}
-h2{font-size:18px;margin:4px 0 12px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0}
-.card.resume{border-color:var(--gold)}
+.ed-head{background:linear-gradient(135deg,var(--brand),#2c9cea);color:#fff;border-radius:16px;padding:18px 20px;box-shadow:0 6px 18px rgba(0,94,168,.18)}
+.ed-head h1{font-size:26px;margin:0 0 4px;color:#fff}
+.ed-head h1 small{font-size:14px;color:#d6ebff;font-weight:400;margin-left:8px}
+.ed-head p{margin:0;color:#e6f2ff;font-size:14px}
+h2{font-size:18px;margin:4px 0 12px;color:var(--brand2)}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0;box-shadow:0 2px 8px rgba(0,60,120,.05)}
+.card.resume{border:2px solid var(--brand)}
 .fld{display:block;margin-bottom:10px}
 .fld>span{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
 .fld em{display:block;font-style:normal;font-size:12px;color:var(--muted);margin-top:4px}
 .wrap input:not([type=radio]):not([type=checkbox]),.wrap textarea,.wrap select{width:100%;background:var(--panel2);border:1px solid var(--line);border-radius:8px;padding:9px 11px}
+.wrap input:focus,.wrap textarea:focus,.wrap select:focus{outline:2px solid #8cc6f2;border-color:var(--brand)}
 .wrap textarea{resize:vertical}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 @media (max-width:600px){.grid2{grid-template-columns:1fr}}
 .q-head{display:flex;align-items:center;gap:6px;margin-bottom:8px;flex-wrap:wrap}
-.qnum{color:var(--gold);font-size:17px}
+.qnum{color:var(--brand);font-size:17px}
 .q-head .sp{flex:1}
 .time{font-size:13px;color:var(--muted);display:flex;align-items:center;gap:4px;margin-right:6px}
 .wrap .time input{width:64px!important;padding:5px 8px!important}
@@ -50,105 +53,109 @@ h2{font-size:18px;margin:4px 0 12px}
 .ch-ed{display:flex;align-items:center;gap:8px}
 .ch-ed .mark{flex:none;width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:800;color:#fff}
 .cor{display:flex;align-items:center;gap:4px;font-size:13px;color:var(--muted);white-space:nowrap;cursor:pointer}
-.cor input{accent-color:var(--gold);width:18px;height:18px}
+.cor input{accent-color:var(--brand);width:18px;height:18px}
 .thumb{height:64px;border-radius:8px}
 .img-row{margin-top:8px}
 pre.prompt{white-space:pre-wrap;background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:12px;font-size:13px;line-height:1.6;margin:8px 0}
-details summary{cursor:pointer;font-weight:700;margin:6px 0}
-.startbar{position:fixed;left:0;right:0;bottom:0;background:rgba(8,12,32,.92);border-top:1px solid var(--line);padding:12px 16px;display:flex;justify-content:center;align-items:center;gap:16px;backdrop-filter:blur(6px)}
+details summary{cursor:pointer;font-weight:700;margin:6px 0;color:var(--brand2)}
+.startbar{position:fixed;left:0;right:0;bottom:0;background:rgba(255,255,255,.96);border-top:1px solid var(--line);box-shadow:0 -4px 16px rgba(0,60,120,.08);padding:12px 16px;display:flex;justify-content:center;align-items:center;gap:16px;backdrop-filter:blur(6px)}
 
 /* ---------- host stage ---------- */
-.stage{height:100vh;height:100dvh;display:grid;grid-template-rows:auto 1fr auto;overflow:hidden}
-.topbar{display:flex;align-items:center;gap:12px;padding:10px 20px;background:rgba(0,0,0,.28);font-size:clamp(13px,1.3vw,22px)}
-.brand{font-weight:800;color:var(--gold);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stage{height:100vh;height:100dvh;display:grid;grid-template-rows:auto 1fr auto;overflow:hidden;background:linear-gradient(180deg,#f7fbff,#e6f1fc)}
+.topbar{display:flex;align-items:center;gap:12px;padding:10px 20px;background:var(--brand);color:#fff;font-size:clamp(13px,1.3vw,22px);box-shadow:0 3px 10px rgba(0,60,120,.2)}
+.brand{font-weight:800;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .qno{font-weight:900;font-size:1.35em;white-space:nowrap}
-.qno small{font-size:.65em;color:var(--muted)}
+.qno small{font-size:.65em;color:#cfe6ff}
 .topbar .sp{flex:1}
-.pill{background:rgba(255,255,255,.08);border:1px solid var(--line);border-radius:999px;padding:4px 12px;font-size:.85em;white-space:nowrap}
-.pill.on{border-color:var(--ok);color:var(--ok)}
-.pill.off{border-color:var(--ng);color:var(--ng)}
+.pill{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.4);border-radius:999px;padding:4px 12px;font-size:.85em;white-space:nowrap;color:#fff}
+.pill.on{border-color:#a6f0c6}
+.pill.off{border-color:#ffb3b6;background:rgba(229,72,77,.35)}
 .main{overflow:auto;padding:2.2vh 3vw;display:flex;flex-direction:column;min-height:0}
-.ctrl{display:flex;gap:10px;align-items:center;padding:10px 16px;background:rgba(0,0,0,.4)}
+.ctrl{display:flex;gap:10px;align-items:center;padding:10px 16px;background:#fff;border-top:1px solid var(--line)}
 .ctrl .hint{color:var(--muted);font-size:13px}
-.next{margin-left:auto;background:var(--gold);color:#241a00;border:0;border-radius:12px;padding:12px 30px;font-weight:900;font-size:clamp(16px,1.4vw,22px);box-shadow:0 4px 0 #a07c00}
-.next:active{transform:translateY(3px);box-shadow:0 1px 0 #a07c00}
+.next{margin-left:auto;background:var(--brand);color:#fff;border:0;border-radius:12px;padding:12px 30px;font-weight:900;font-size:clamp(16px,1.4vw,22px);box-shadow:0 4px 0 #004c88}
+.next:hover{background:#0a86e6}
+.next:active{transform:translateY(3px);box-shadow:0 1px 0 #004c88}
 .next:disabled{opacity:.4;cursor:default}
 
 .lobby{display:grid;grid-template-columns:auto 1fr;gap:4vw;align-items:center;flex:1}
-.qrbox{--qs:min(44vh,30vw);background:#fff;padding:calc(var(--qs)*.12) calc(var(--qs)*.12) 14px;border-radius:20px;text-align:center;color:#111}
+.qrbox{--qs:min(44vh,30vw);background:#fff;padding:calc(var(--qs)*.12) calc(var(--qs)*.12) 14px;border-radius:20px;text-align:center;color:#111;border:3px solid var(--brand);box-shadow:0 8px 24px rgba(0,60,120,.12)}
 .qrbox.lg{--qs:min(62vh,50vw)}
 .qrbox img,.qrbox canvas{display:block;width:var(--qs)!important;height:auto!important;image-rendering:pixelated;image-rendering:crisp-edges}
-.qrbox .code{font-weight:900;font-size:clamp(14px,1.4vw,22px);margin-top:calc(var(--qs)*.08);letter-spacing:.05em}
+.qrbox .code{font-weight:900;font-size:clamp(14px,1.4vw,22px);margin-top:calc(var(--qs)*.08);letter-spacing:.05em;color:var(--brand2)}
 .qrbox .url{font-size:clamp(11px,1vw,16px);color:#444;word-break:break-all;max-width:var(--qs);margin:4px auto 0}
-.lobby h1{font-size:clamp(28px,4.6vw,84px);margin:0 0 1vh;color:var(--gold);line-height:1.2}
+.lobby h1{font-size:clamp(28px,4.6vw,84px);margin:0 0 1vh;color:var(--brand);line-height:1.2}
 .lobby .lead{font-size:clamp(16px,2vw,34px);margin:0 0 2vh}
 .lobby .cnt{font-size:clamp(18px,2.4vw,40px);font-weight:800;margin:2vh 0 1vh}
-.lobby .cnt b{color:var(--gold);font-size:1.6em}
+.lobby .cnt b{color:var(--brand);font-size:1.6em}
 .chips{display:flex;flex-wrap:wrap;gap:8px;max-height:30vh;overflow:auto}
-.chip{background:rgba(255,255,255,.1);padding:6px 14px;border-radius:999px;font-size:clamp(14px,1.4vw,22px);animation:pop .35s}
-.warn{background:#5a2a00;border:1px solid #ff9a3d;border-radius:12px;padding:10px 14px;font-size:14px;margin-bottom:12px}
+.chip{background:#fff;border:1px solid var(--line);color:var(--brand2);font-weight:700;padding:6px 14px;border-radius:999px;font-size:clamp(14px,1.4vw,22px);animation:pop .35s}
+.warn{background:#fff4e5;border:1px solid #ffb35c;color:#7a3d00;border-radius:12px;padding:10px 14px;font-size:14px;margin-bottom:12px}
 .tools{margin-top:2vh;display:flex;gap:8px;flex-wrap:wrap}
-.tools a{color:var(--muted)}
 
+/* 問題文だけのページ */
+.qbig{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:3vh;text-align:center;min-height:0}
+.qlabel{font-size:clamp(20px,2.6vw,48px);font-weight:900;color:#fff;background:var(--brand);padding:.25em 1.3em;border-radius:999px;box-shadow:0 6px 0 #004c88;animation:pop .4s}
+.qbig .qtext{flex:none;font-size:clamp(28px,4.8vw,92px);max-width:92%;padding:4vh 4vw;border:4px solid var(--brand);animation:zoom .6s cubic-bezier(.2,1.3,.4,1)}
+.qbig .qimg{max-height:38vh;max-width:70%}
+/* 選択肢のページ */
 .qwrap{display:flex;flex-direction:column;gap:2vh;flex:1;min-height:0}
 .qhead{display:flex;gap:2vw;align-items:center}
-.qtext{flex:1;font-size:clamp(22px,3.5vw,64px);font-weight:900;line-height:1.3;background:rgba(255,255,255,.06);border:2px solid var(--line);border-radius:20px;padding:2vh 2vw;animation:slidein .5s}
-.cd{flex:none;width:clamp(80px,9vw,170px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;font-size:clamp(36px,5vw,96px);font-weight:900;background:var(--accent);box-shadow:0 0 0 8px rgba(79,124,255,.28)}
-.cd.urgent{background:var(--ng);box-shadow:0 0 0 8px rgba(255,90,106,.3);animation:pulse .5s infinite alternate}
+.qtext{flex:1;font-size:clamp(22px,3.5vw,64px);font-weight:900;line-height:1.3;background:#fff;border:2px solid var(--line);border-radius:20px;padding:2vh 2vw;color:var(--text);box-shadow:0 6px 18px rgba(0,60,120,.1)}
+.qmini{flex:1;font-size:clamp(16px,2.1vw,38px);font-weight:800;line-height:1.35;background:#fff;border:2px solid var(--line);border-left:12px solid var(--brand);border-radius:14px;padding:1.3vh 1.6vw;box-shadow:0 4px 12px rgba(0,60,120,.08)}
+.cd{flex:none;width:clamp(80px,9vw,170px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;font-size:clamp(36px,5vw,96px);font-weight:900;color:#fff;background:var(--brand);box-shadow:0 0 0 8px rgba(0,121,214,.2)}
+.cd.urgent{background:var(--ng);box-shadow:0 0 0 8px rgba(229,72,77,.25);animation:pulse .5s infinite alternate}
 .stamp{flex:none;font-size:clamp(28px,4vw,72px);font-weight:900;color:#fff;background:var(--ng);padding:1vh 2vw;border-radius:16px;transform:rotate(-6deg);animation:pop .4s}
-.bar{height:12px;background:rgba(255,255,255,.1);border-radius:9px;overflow:hidden}
-.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--gold),#ff8a3d);width:100%}
+.bar{height:12px;background:#d6e7f8;border-radius:9px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--brand),#3db4ff);width:100%}
 .qbody{display:flex;gap:2vw;flex:1;min-height:0}
 .qimg{max-width:40%;max-height:100%;object-fit:contain;border-radius:16px;align-self:center}
 .tiles{flex:1;display:grid;grid-template-columns:1fr 1fr;gap:1.8vh 1.4vw;align-content:stretch}
 .tiles.n3{grid-template-columns:1fr}
-.tile{position:relative;overflow:hidden;display:flex;align-items:center;gap:1.2vw;background:var(--c);border-radius:18px;padding:1.6vh 1.6vw;font-size:clamp(18px,2.6vw,48px);font-weight:900;min-height:9vh;box-shadow:0 6px 0 rgba(0,0,0,.28);transition:filter .5s,transform .5s,background .5s;animation:pop .4s backwards}
+.tile{position:relative;overflow:hidden;display:flex;align-items:center;gap:1.2vw;background:var(--c);color:#fff;border-radius:18px;padding:1.6vh 1.6vw;font-size:clamp(18px,2.6vw,48px);font-weight:900;min-height:9vh;box-shadow:0 6px 0 rgba(0,0,0,.2);transition:filter .5s,transform .5s,background .5s,opacity .5s;animation:pop .4s backwards}
 .tile:nth-child(2){animation-delay:.08s}.tile:nth-child(3){animation-delay:.16s}.tile:nth-child(4){animation-delay:.24s}.tile:nth-child(5){animation-delay:.32s}.tile:nth-child(6){animation-delay:.4s}
 .mk{flex:none;width:1.6em;height:1.6em;border-radius:50%;background:rgba(255,255,255,.95);color:#222;display:grid;place-items:center;font-weight:900;position:relative;z-index:1}
-.tile .tx{flex:1;text-shadow:0 2px 4px rgba(0,0,0,.35);position:relative;z-index:1;line-height:1.25}
-.votes{position:relative;z-index:1;font-size:.7em;background:rgba(0,0,0,.4);padding:.15em .6em;border-radius:12px;white-space:nowrap;animation:pop .5s}
+.tile .tx{flex:1;text-shadow:0 2px 4px rgba(0,0,0,.3);position:relative;z-index:1;line-height:1.25}
+.votes{position:relative;z-index:1;font-size:.7em;background:rgba(0,0,0,.35);padding:.15em .6em;border-radius:12px;white-space:nowrap;animation:pop .5s}
 .votes b{font-size:1.5em}
 .vbar{position:absolute;left:0;bottom:0;height:10px;background:rgba(255,255,255,.85);animation:grow 1s cubic-bezier(.2,.8,.2,1)}
-.tile.dim{filter:grayscale(.9) brightness(.4)}
+.tile.dim{filter:grayscale(1);opacity:.35}
 .tile.correct{background:linear-gradient(135deg,#fff0a8,#ffc400 55%,#ff9d00);color:#2a1c00;transform:scale(1.03);animation:glow .9s infinite alternate}
 .tile.correct .tx{text-shadow:none}
 .tile.correct .votes{background:rgba(0,0,0,.6);color:#fff}
-.pick{display:flex;gap:4px;align-items:center;font-size:12px;color:var(--muted);opacity:.45;transition:opacity .2s}
-.pick:hover,.pick.need{opacity:1}
-.pick.need{animation:pulse .4s 4 alternate}
-.pk{width:30px;height:30px;border-radius:6px;border:1px solid var(--line);background:transparent;font-size:13px;padding:0}
-.pk.on{background:rgba(255,255,255,.22);border-color:var(--muted)}
 .anscount{text-align:right;color:var(--muted);font-size:clamp(14px,1.6vw,28px)}
-.anscount b{color:var(--text);font-size:1.3em}
+.anscount b{color:var(--brand);font-size:1.3em}
 
 .qrank{display:grid;grid-template-columns:1.3fr 1fr;gap:3vw;flex:1;min-height:0}
-.panel{background:rgba(255,255,255,.05);border:1px solid var(--line);border-radius:20px;padding:2vh 2vw;overflow:auto}
-.panel h3{margin:0 0 1.5vh;font-size:clamp(18px,2.2vw,38px);color:var(--gold)}
+.panel{background:#fff;border:1px solid var(--line);border-radius:20px;padding:2vh 2vw;overflow:auto;box-shadow:0 6px 18px rgba(0,60,120,.08)}
+.panel h3{margin:0 0 1.5vh;font-size:clamp(18px,2.2vw,38px);color:var(--brand)}
 .panel .sub{color:var(--muted);font-size:clamp(14px,1.4vw,24px);margin-bottom:1vh}
 .rl{list-style:none;margin:0;padding:0;display:grid;gap:1vh}
-.rl li{display:flex;align-items:center;gap:1vw;background:rgba(255,255,255,.07);border-radius:12px;padding:1vh 1.2vw;font-size:clamp(16px,2vw,34px);font-weight:800;animation:slidein .4s backwards}
-.rl li .no{width:2.2em;text-align:center;color:var(--gold)}
+.rl li{display:flex;align-items:center;gap:1vw;background:var(--soft);border-radius:12px;padding:1vh 1.2vw;font-size:clamp(16px,2vw,34px);font-weight:800;animation:slidein .4s backwards}
+.rl li .no{width:2.2em;text-align:center;color:var(--brand)}
 .rl li .nm{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .rl li .v{color:var(--muted);font-size:.8em;white-space:nowrap}
-.rl li.r1{background:linear-gradient(90deg,#ffcf3f55,transparent)}
+.rl li.r1{background:linear-gradient(90deg,#ffd75a,#fff4cc)}
+.rl li.r1 .no{color:#a86a00}
 .empty{color:var(--muted);font-size:clamp(16px,2vw,32px);text-align:center;padding:4vh 0}
 
 .final{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3vh;min-height:0}
-.ft{font-size:clamp(28px,4.4vw,80px);margin:0;color:var(--gold)}
+.ft{font-size:clamp(28px,4.4vw,80px);margin:0;color:var(--brand)}
 .lowlist{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(320px,40vw),1fr));gap:1vh 1.5vw;width:100%;max-height:52vh;overflow:auto}
-.lowlist .lr{display:flex;gap:1vw;background:rgba(255,255,255,.07);border-radius:10px;padding:.8vh 1vw;font-size:clamp(14px,1.6vw,26px);animation:pop .4s backwards}
-.lowlist .lr b{color:var(--gold);width:3em}
+.lowlist .lr{display:flex;gap:1vw;background:#fff;border:1px solid var(--line);border-radius:10px;padding:.8vh 1vw;font-size:clamp(14px,1.6vw,26px);animation:pop .4s backwards}
+.lowlist .lr b{color:var(--brand);width:3em}
 .lowlist .lr span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.bigmsg{font-size:clamp(22px,3vw,54px);font-weight:900}
-.spot{text-align:center;padding:4vh 6vw;border-radius:28px;background:rgba(255,255,255,.07);border:3px solid var(--line);animation:zoom .7s cubic-bezier(.2,1.4,.4,1)}
-.spot .rk{font-size:clamp(36px,6vw,110px);font-weight:900;color:var(--gold)}
+.bigmsg{font-size:clamp(22px,3vw,54px);font-weight:900;color:var(--brand2)}
+.spot{text-align:center;padding:4vh 6vw;border-radius:28px;background:#fff;border:4px solid var(--brand);box-shadow:0 10px 40px rgba(0,60,120,.15);animation:zoom .7s cubic-bezier(.2,1.4,.4,1)}
+.spot .rk{font-size:clamp(36px,6vw,110px);font-weight:900;color:var(--brand)}
 .spot .nm{font-size:clamp(44px,8vw,150px);font-weight:900;line-height:1.15;word-break:break-all}
 .spot .sc{font-size:clamp(16px,2vw,36px);color:var(--muted);margin-top:1vh}
-.spot.top1{border-color:var(--gold);background:linear-gradient(160deg,#ffcf3f33,#ff8a3d22);box-shadow:0 0 80px #ffcf3f66}
-.spot.top2{border-color:#cfd8ff}.spot.top3{border-color:#e0a070}
+.spot.top1{border-color:#f5b800;background:linear-gradient(160deg,#fff7d1,#ffffff);box-shadow:0 0 90px #ffcf3f99}
+.spot.top1 .rk{color:#c98a00}
+.spot.top2{border-color:#9fb0c4}.spot.top3{border-color:#d0955c}
 .revealed{display:flex;flex-wrap:wrap;gap:1vw;justify-content:center}
-.revealed .rv{background:rgba(255,255,255,.07);border-radius:12px;padding:.8vh 1.4vw;font-size:clamp(14px,1.6vw,28px);font-weight:800}
-.revealed .rv b{color:var(--gold);margin-right:.5em}
+.revealed .rv{background:#fff;border:1px solid var(--line);border-radius:12px;padding:.8vh 1.4vw;font-size:clamp(14px,1.6vw,28px);font-weight:800}
+.revealed .rv b{color:var(--brand);margin-right:.5em}
 .drum{font-size:clamp(80px,14vw,240px);animation:shake .12s infinite alternate}
 @keyframes shake{from{transform:rotate(-8deg) scale(1)}to{transform:rotate(8deg) scale(1.06)}}
 .confetti{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:5}
@@ -163,29 +170,29 @@ details summary{cursor:pointer;font-weight:700;margin:6px 0}
 @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
 
 /* ---------- guest ---------- */
-.guest{max-width:540px;margin:0 auto;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;padding:12px 16px calc(16px + env(safe-area-inset-bottom))}
-.ghead{display:flex;justify-content:space-between;gap:8px;font-size:14px;color:var(--muted);padding:4px 0 10px;border-bottom:1px solid var(--line);margin-bottom:12px}
-.ghead b{color:var(--gold)}
-.gbanner{background:#5a2a00;border:1px solid #ff9a3d;border-radius:10px;padding:8px 12px;font-size:14px;margin-bottom:10px}
-.gq{font-size:19px;font-weight:800;line-height:1.45;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin-bottom:10px}
+.guest{max-width:540px;margin:0 auto;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;padding:0 16px calc(16px + env(safe-area-inset-bottom));background:var(--bg)}
+.ghead{display:flex;justify-content:space-between;gap:8px;font-size:14px;color:#e3f1ff;background:var(--brand);margin:0 -16px 12px;padding:12px 16px}
+.ghead b{color:#fff}
+.gbanner{background:#fff4e5;border:1px solid #ffb35c;color:#7a3d00;border-radius:10px;padding:8px 12px;font-size:14px;margin-bottom:10px}
+.gq{font-size:19px;font-weight:800;line-height:1.45;background:#fff;border:1px solid var(--line);border-left:8px solid var(--brand);border-radius:14px;padding:12px 14px;margin-bottom:10px;box-shadow:0 2px 8px rgba(0,60,120,.06)}
 .gcd{text-align:center;color:var(--muted);margin-bottom:10px}
-.gcd span{font-size:30px;font-weight:900;color:var(--text)}
+.gcd span{font-size:30px;font-weight:900;color:var(--brand)}
 .gcd.urgent span{color:var(--ng)}
 .gbtns{display:grid;gap:12px;flex:1;align-content:start}
-.gbtn{background:var(--c);border:0;border-radius:16px;color:#fff;font-size:19px;font-weight:800;display:flex;align-items:center;gap:12px;padding:16px;min-height:74px;text-align:left;box-shadow:0 5px 0 rgba(0,0,0,.3)}
-.gbtn:active{transform:translateY(4px);box-shadow:0 1px 0 rgba(0,0,0,.3)}
+.gbtn{background:var(--c);border:0;border-radius:16px;color:#fff;font-size:19px;font-weight:800;display:flex;align-items:center;gap:12px;padding:16px;min-height:74px;text-align:left;box-shadow:0 5px 0 rgba(0,0,0,.22)}
+.gbtn:active{transform:translateY(4px);box-shadow:0 1px 0 rgba(0,0,0,.22)}
 .gbtn .mk{color:#222}
 .gcenter{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;gap:8px;padding:20px 0}
 .gcenter p{margin:4px 0;color:var(--muted)}
 .gcenter .big{font-size:24px;font-weight:900}
-.gcenter .nm{font-size:30px;font-weight:900;color:var(--gold)}
-.sent{width:96px;height:96px;border-radius:24px;background:var(--c);display:grid;place-items:center;font-size:48px;font-weight:900;animation:pop .3s}
+.gcenter .nm{font-size:30px;font-weight:900;color:var(--brand)}
+.sent{width:96px;height:96px;border-radius:24px;background:var(--c);color:#fff;display:grid;place-items:center;font-size:48px;font-weight:900;animation:pop .3s}
 .res{font-size:84px;font-weight:900;line-height:1;animation:zoom .5s}
 .res.ok{color:var(--ok)}.res.ng{color:var(--ng)}
-.myrank{font-size:44px;font-weight:900;color:var(--gold);animation:zoom .6s}
+.myrank{font-size:44px;font-weight:900;color:var(--brand);animation:zoom .6s}
 .gform{flex:1;display:flex;flex-direction:column;justify-content:center;gap:14px}
-.gform h1{font-size:24px;margin:0;color:var(--gold);text-align:center}
-.gform input{width:100%;font-size:20px;padding:14px;border-radius:12px;border:1px solid var(--line);background:var(--panel2)}
+.gform h1{font-size:24px;margin:0;color:var(--brand);text-align:center}
+.gform input{width:100%;font-size:20px;padding:14px;border-radius:12px;border:1px solid var(--line);background:#fff}
 .gform .btn{justify-content:center;font-size:20px;padding:14px}
 .link{background:none;border:0;color:var(--muted);text-decoration:underline;font-size:14px;margin-top:10px}
 .gfoot{text-align:center;color:var(--muted);font-size:12px;padding-top:12px}
@@ -229,29 +236,63 @@ function fallbackCopy(text) {
   try { document.execCommand('copy'); toast('コピーしました'); } catch (e) { prompt('コピーしてください', text); }
   ta.remove();
 }
-if (typeof Peer === 'undefined') {
+const HAS_PEER = typeof Peer !== 'undefined' && !!(window.RTCPeerConnection || window.webkitRTCPeerConnection);
+const HAS_SB = typeof supabase !== 'undefined' && !!supabase.createClient;
+if (!HAS_PEER && !HAS_SB) {
   app.innerHTML = '<div class="wrap"><div class="card">通信ライブラリを読み込めませんでした。インターネット接続を確認して再読み込みしてください。</div></div>';
-  throw new Error('PeerJS not loaded');
+  throw new Error('no transport');
+}
+
+// ================= 中継（Supabase Realtime） =================
+// 直接通信（WebRTC）がつながらない人（社外ネットワーク・Zoom参加・一部のスマホ回線など）だけ、こちら経由でやりとりする
+const SB_URL = 'https://ufufxuhzquzdwgvmthar.supabase.co', SB_KEY = 'sb_publishable_dKC6VGe9OQrpQsFdXgqJLw_JL5Y3sgL';
+const RL = { sb: null };
+function sbClient() {
+  if (!HAS_SB) return null;
+  if (!RL.sb) RL.sb = supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: false, autoRefreshToken: false }, realtime: { params: { eventsPerSecond: 20 } } });
+  return RL.sb;
+}
+const rTopic = (room, dir) => 'hq-' + room + '-' + dir;
+// ゲスト→幹事：購読せずにHTTPで送る（他のゲストの通信を受け取らずに済む）
+function relayPost(room, payload) {
+  return fetch(SB_URL + '/realtime/v1/api/broadcast', {
+    method: 'POST', headers: { apikey: SB_KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ messages: [{ topic: rTopic(room, 'in'), event: 'g', payload, private: false }] }),
+  }).then(r => r.ok).catch(() => false);
 }
 
 // ================= 効果音（幹事画面のみ） =================
-// すべてブラウザ内で合成（音声ファイル不要）
-const AU = { ctx: null, master: null, noiseBuf: null, bgmT: null, nextT: 0, step: 0, bpm: 128, urgent: false };
+// すべてブラウザ内で合成（音声ファイル不要）。会場の残響・ブラス隊・本物っぽい拍手と歓声を重ねて厚みを出す
+const AU = { ctx: null, master: null, rev: null, noiseBuf: null, bgmT: null, nextT: 0, step: 0, bpm: 124, urgent: false };
 const mid = m => 440 * Math.pow(2, (m - 69) / 12);
+function impulse(c, sec, decay) {
+  const len = Math.floor(c.sampleRate * sec), b = c.createBuffer(2, len, c.sampleRate);
+  for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay); }
+  return b;
+}
 function ac() {
   if (!H.sound) return null;
   try {
     if (!AU.ctx) {
       const C = window.AudioContext || window.webkitAudioContext; if (!C) return null;
       const c = AU.ctx = new C();
-      const comp = c.createDynamicsCompressor(); comp.threshold.value = -16; comp.ratio.value = 4;
-      AU.master = c.createGain(); AU.master.gain.value = .9; AU.master.connect(comp); comp.connect(c.destination);
-      AU.noiseBuf = c.createBuffer(1, c.sampleRate, c.sampleRate);
+      const comp = c.createDynamicsCompressor(); comp.threshold.value = -14; comp.knee.value = 8; comp.ratio.value = 5; comp.attack.value = .003; comp.release.value = .2;
+      AU.master = c.createGain(); AU.master.gain.value = .85; AU.master.connect(comp); comp.connect(c.destination);
+      AU.rev = c.createConvolver(); AU.rev.buffer = impulse(c, 2.4, 3.2);
+      const rg = c.createGain(); rg.gain.value = .35; AU.rev.connect(rg); rg.connect(AU.master);
+      AU.noiseBuf = c.createBuffer(1, c.sampleRate * 2, c.sampleRate);
       const d = AU.noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     }
     if (AU.ctx.state === 'suspended') AU.ctx.resume();
     return AU.ctx;
   } catch (e) { return null; }
+}
+// 出力：左右の位置（pan）と残響の量（wet）を付けてミックスへ
+function out(node, o = {}) {
+  const c = AU.ctx; let n = node;
+  if (o.pan && c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = o.pan; n.connect(p); n = p; }
+  n.connect(AU.master);
+  const w = o.wet ?? .2; if (w > 0) { const wg = c.createGain(); wg.gain.value = w; n.connect(wg); wg.connect(AU.rev); }
 }
 function tone(f, t, dur, o = {}) {
   const c = AU.ctx, osc = c.createOscillator(), g = c.createGain();
@@ -264,7 +305,7 @@ function tone(f, t, dur, o = {}) {
   g.gain.exponentialRampToValueAtTime(.0001, t + dur);
   let node = osc;
   if (o.lp) { const fl = c.createBiquadFilter(); fl.type = 'lowpass'; fl.frequency.value = o.lp; osc.connect(fl); node = fl; }
-  node.connect(g); g.connect(AU.master); osc.start(t); osc.stop(t + dur + .05);
+  node.connect(g); out(g, o); osc.start(t); osc.stop(t + dur + .05);
 }
 function noise(t, dur, o = {}) {
   const c = AU.ctx, s = c.createBufferSource(), fl = c.createBiquadFilter(), g = c.createGain();
@@ -273,73 +314,143 @@ function noise(t, dur, o = {}) {
   const v = o.vol ?? .2;
   if (o.a) { g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(v, t + o.a); } else g.gain.setValueAtTime(v, t);
   g.gain.exponentialRampToValueAtTime(.0001, t + dur);
-  s.connect(fl); fl.connect(g); g.connect(AU.master); s.start(t, Math.random() * .5); s.stop(t + dur + .05);
+  s.connect(fl); fl.connect(g); out(g, o); s.start(t, Math.random() * 1.5); s.stop(t + dur + .05);
 }
-const kick = (t, v = .9) => tone(150, t, .35, { slide: 40, vol: v });
-const snare = (t, v = .35) => { noise(t, .16, { ft: 'bandpass', f: 1900, q: .7, vol: v }); tone(200, t, .08, { type: 'triangle', vol: v * .5 }); };
-const hat = (t, v = .08, len = .04) => noise(t, len, { f: 8000, vol: v });
-const crash = (t, v = .3) => noise(t, 2.2, { f: 3500, vol: v });
-const brass = (f, t, dur, v = .07) => [-9, 0, 9].forEach(d => tone(f, t, dur, { type: 'sawtooth', detune: d, vol: v, a: .02, hold: dur * .6, lp: 2800 }));
-const chord = (ms, t, dur, v) => ms.forEach(m => brass(mid(m), t, dur, v));
+// ---- ドラム ----
+function kick(t, v = .9) {
+  const c = AU.ctx, o = c.createOscillator(), g = c.createGain();
+  o.type = 'sine'; o.frequency.setValueAtTime(165, t); o.frequency.exponentialRampToValueAtTime(42, t + .13);
+  g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.001, t + .5);
+  o.connect(g); out(g, { wet: .06 }); o.start(t); o.stop(t + .55);
+  noise(t, .015, { ft: 'highpass', f: 2500, vol: v * .2, wet: 0 });
+}
+function snare(t, v = .35) {
+  noise(t, .22, { ft: 'bandpass', f: 2300, q: .6, vol: v, wet: .35 });
+  noise(t, .1, { ft: 'highpass', f: 6500, vol: v * .35, wet: .2 });
+  tone(190, t, .12, { type: 'triangle', vol: v * .6, slide: 150, wet: .2 });
+}
+function clap(t, v = .28) {
+  [0, .01, .021].forEach(d => noise(t + d, .025, { ft: 'bandpass', f: 1250, q: 1.3, vol: v, wet: .3 }));
+  noise(t + .03, .2, { ft: 'bandpass', f: 1150, q: .9, vol: v * .6, wet: .55 });
+}
+const hat = (t, v = .07, len = .04, pan = .3) => noise(t, len, { f: 8500, vol: v, pan, wet: .08 });
+function cymbal(t, v = .3, dur = 2.6) {
+  const c = AU.ctx, hp = c.createBiquadFilter(), g = c.createGain();
+  hp.type = 'highpass'; hp.frequency.value = 6000;
+  g.gain.setValueAtTime(v * .3, t); g.gain.exponentialRampToValueAtTime(.0005, t + dur);
+  [2, 3, 4.16, 5.43, 6.79, 8.21].forEach(r => { const o = c.createOscillator(); o.type = 'square'; o.frequency.value = r * 71; o.connect(hp); o.start(t); o.stop(t + dur); });
+  hp.connect(g); out(g, { wet: .35 });
+  noise(t, dur * .85, { ft: 'highpass', f: 4200, vol: v * .7, wet: .45 });
+}
+const crash = cymbal;
+function timp(f, t, v = .5, dur = 1.2) { tone(f, t, dur, { vol: v, slide: f * .97, wet: .4 }); tone(f * 1.5, t, dur * .5, { vol: v * .25, wet: .4 }); noise(t, .07, { ft: 'lowpass', f: 500, vol: v * .5, wet: .3 }); }
+// ---- ブラス隊（のこぎり波4本を少しずつずらし、息の立ち上がりとビブラートを付ける） ----
+function horn(f, t, dur, o = {}) {
+  const c = AU.ctx, v = o.vol ?? .07, g = c.createGain(), fl = c.createBiquadFilter();
+  fl.type = 'lowpass'; fl.Q.value = 1.3;
+  fl.frequency.setValueAtTime(f * 1.5, t); fl.frequency.exponentialRampToValueAtTime(Math.min(9500, f * 8), t + .06); fl.frequency.exponentialRampToValueAtTime(Math.min(6500, f * 4.5), t + Math.max(.09, dur * .5));
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v * 1.2, t + .03); g.gain.linearRampToValueAtTime(v * .85, t + .13);
+  g.gain.setValueAtTime(v * .85, t + Math.max(.14, dur - .06)); g.gain.exponentialRampToValueAtTime(.0001, t + dur + .1);
+  const lfo = c.createOscillator(), lg = c.createGain(); lfo.frequency.value = 5.3;
+  lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(f * (o.vib ? .013 : .003), t + Math.max(.2, dur * .7)); lfo.connect(lg);
+  [-12, -4, 5, 12].forEach((d, i) => {
+    const os = c.createOscillator(); os.type = 'sawtooth'; os.detune.value = d + Math.random() * 4 - 2;
+    os.frequency.setValueAtTime(f * .955, t); os.frequency.exponentialRampToValueAtTime(f, t + .04); lg.connect(os.frequency);
+    if (c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = (i - 1.5) * .3; os.connect(p); p.connect(fl); } else os.connect(fl);
+    os.start(t); os.stop(t + dur + .15);
+  });
+  lfo.start(t); lfo.stop(t + dur + .15);
+  fl.connect(g); out(g, { wet: .3 });
+}
+const chord = (ms, t, dur, v = .05, vib) => ms.forEach(m => horn(mid(m), t, dur, { vol: v, vib }));
 // 審判の笛：高い音を細かく震わせ、息の音を重ねる
 function whistle(t, dur) {
   const c = AU.ctx, osc = c.createOscillator(), lfo = c.createOscillator(), depth = c.createGain(), g = c.createGain();
-  osc.type = 'sine'; osc.frequency.value = 2900;
-  lfo.type = 'square'; lfo.frequency.value = 28; depth.gain.value = 140;
+  osc.type = 'sine'; osc.frequency.value = 2850;
+  lfo.type = 'square'; lfo.frequency.value = 30; depth.gain.value = 160;
   lfo.connect(depth); depth.connect(osc.frequency);
-  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.22, t + .015); g.gain.setValueAtTime(.22, t + dur - .04); g.gain.linearRampToValueAtTime(0, t + dur);
-  osc.connect(g); g.connect(AU.master);
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.24, t + .012); g.gain.setValueAtTime(.24, t + dur - .04); g.gain.linearRampToValueAtTime(0, t + dur);
+  osc.connect(g); out(g, { wet: .4 });
   osc.start(t); lfo.start(t); osc.stop(t + dur + .02); lfo.stop(t + dur + .02);
-  noise(t, dur, { ft: 'bandpass', f: 2900, q: 3, vol: .05 });
+  noise(t, dur, { ft: 'bandpass', f: 2850, q: 3, vol: .06, wet: .4 });
 }
-// ラッパ：のこぎり波を重ね、立ち上がりで音程を少しずり上げる
-function trumpet(f, t, dur, vib, v = 1) {
-  const c = AU.ctx;
-  [-6, 0, 6].forEach(d => {
-    const osc = c.createOscillator(), fl = c.createBiquadFilter(), g = c.createGain();
-    osc.type = 'sawtooth'; osc.detune.value = d;
-    osc.frequency.setValueAtTime(f * .94, t); osc.frequency.exponentialRampToValueAtTime(f, t + .04);
-    if (vib) { const l = c.createOscillator(), lg = c.createGain(); l.frequency.value = 5.5; lg.gain.setValueAtTime(0, t); lg.gain.linearRampToValueAtTime(f * .012, t + dur * .6); l.connect(lg); lg.connect(osc.frequency); l.start(t); l.stop(t + dur + .05); }
-    fl.type = 'lowpass'; fl.Q.value = 2;
-    fl.frequency.setValueAtTime(900, t); fl.frequency.exponentialRampToValueAtTime(4200, t + .05); fl.frequency.exponentialRampToValueAtTime(2400, t + dur);
-    const vol = .075 * v;
-    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .025); g.gain.setValueAtTime(vol * .85, t + Math.max(.03, dur - .08)); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
-    osc.connect(fl); fl.connect(g); g.connect(AU.master); osc.start(t); osc.stop(t + dur + .05);
-  });
+function roll(t, dur) {
+  let x = t; while (x < t + dur) { const k = (x - t) / dur; snare(x, .06 + .3 * k); x += .042; }
+  for (let x2 = t; x2 < t + dur; x2 += .09) timp(mid(38), x2, .12 + .25 * (x2 - t) / dur, .25);
 }
-function roll(t, dur) { let x = t, gap = .07; while (x < t + dur) { snare(x, .08 + .3 * (x - t) / dur); x += gap; gap = Math.max(.03, gap * .96); } }
+// 拍手：数百人分の手拍子を左右に散らし、ざわめきの層を重ねる
 function applause(t, dur, v = 1) {
-  for (let i = 0; i < dur * 70; i++) { const x = t + Math.random() * dur, fade = 1 - (x - t) / dur * .7; noise(x, .02 + Math.random() * .05, { ft: 'bandpass', f: 1200 + Math.random() * 3000, q: 1.2, vol: (.04 + Math.random() * .07) * fade * v }); }
+  noise(t, dur, { ft: 'bandpass', f: 1700, q: .5, vol: .05 * v, a: .2, wet: .5 });
+  const n = Math.floor(dur * 200);
+  for (let i = 0; i < n; i++) {
+    const x = t + Math.random() * dur, fade = Math.pow(1 - (x - t) / dur, .8);
+    noise(x, .012 + Math.random() * .03, { ft: 'bandpass', f: 900 + Math.random() * 2600, q: 1.5, vol: (.03 + Math.random() * .06) * fade * v, pan: Math.random() * 1.6 - .8, wet: .35 });
+  }
 }
+// 歓声「わーっ！」：たくさんの声（母音「あ」の響き）を重ねる
+function cheer(t, dur, v = 1) {
+  const c = AU.ctx, f1 = c.createBiquadFilter(), f2 = c.createBiquadFilter(), g = c.createGain();
+  f1.type = f2.type = 'bandpass'; f1.frequency.value = 760; f2.frequency.value = 1250; f1.Q.value = f2.Q.value = 3;
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.06 * v, t + .25); g.gain.linearRampToValueAtTime(.04 * v, t + dur * .5); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  f1.connect(g); f2.connect(g); out(g, { wet: .6 });
+  for (let i = 0; i < 18; i++) {
+    const o = c.createOscillator(), og = c.createGain(), base = 170 + Math.random() * 260, st = t + Math.random() * .15;
+    o.type = 'sawtooth'; o.frequency.setValueAtTime(base * .85, st); o.frequency.linearRampToValueAtTime(base * 1.08, st + .3); o.frequency.linearRampToValueAtTime(base, t + dur);
+    const l = c.createOscillator(), lg = c.createGain(); l.frequency.value = 4 + Math.random() * 3; lg.gain.value = base * .03; l.connect(lg); lg.connect(o.frequency);
+    og.gain.value = .5; o.connect(og); og.connect(f1); og.connect(f2);
+    o.start(st); l.start(st); o.stop(t + dur); l.stop(t + dur);
+  }
+  noise(t, dur, { ft: 'bandpass', f: 1000, q: .8, vol: .04 * v, a: .2, wet: .6 });
+}
+// ---- 出題中のBGM（ゲームショー風：4つ打ち＋手拍子＋ベース＋ブラスのキメ） ----
 function bgmStart() {
   if (!ac()) return; bgmStop();
-  AU.step = 0; AU.bpm = 128; AU.urgent = false; AU.nextT = AU.ctx.currentTime + .35;
+  AU.step = 0; AU.bpm = 124; AU.urgent = false; AU.nextT = AU.ctx.currentTime + .3;
   AU.bgmT = setInterval(bgmTick, 25);
 }
 function bgmStop() { clearInterval(AU.bgmT); AU.bgmT = null; }
+function bass(f, t, dur) {
+  const c = AU.ctx, o = c.createOscillator(), s = c.createOscillator(), fl = c.createBiquadFilter(), g = c.createGain();
+  o.type = 'sawtooth'; s.type = 'square'; o.frequency.value = f; s.frequency.value = f / 2;
+  fl.type = 'lowpass'; fl.Q.value = 4; fl.frequency.setValueAtTime(1400, t); fl.frequency.exponentialRampToValueAtTime(260, t + dur);
+  g.gain.setValueAtTime(.12, t); g.gain.exponentialRampToValueAtTime(.001, t + dur);
+  o.connect(fl); s.connect(fl); fl.connect(g); out(g, { wet: .05 }); o.start(t); s.start(t); o.stop(t + dur + .02); s.stop(t + dur + .02);
+}
+const BGM_CH = [[57, 60, 64], [57, 60, 65], [55, 59, 62], [56, 59, 64]];
 function bgmTick() {
   const c = AU.ctx; if (!c || !H.sound) return bgmStop();
   if (AU.nextT < c.currentTime) AU.nextT = c.currentTime + .02; // タブ復帰時にまとめて鳴らさない
   while (AU.nextT < c.currentTime + .12) {
-    const s = AU.step % 16, t = AU.nextT, bar = Math.floor(AU.step / 16) % 4;
-    if (s % 4 === 0) kick(t, .55);
-    if (s % 4 === 2) hat(t, .09, .07);
-    if (AU.urgent) { if (s % 2 === 1) hat(t, .05); if (s % 4 === 2) snare(t, .12); }
-    if (s % 2 === 0) { const root = [45, 45, 41, 43][bar]; const pat = [0, 0, 12, 0, 0, 12, 7, 12]; tone(mid(root + pat[s / 2]), t, .16, { type: 'sawtooth', vol: .08, lp: 650 }); }
-    if (s === 0 || s === 6 || s === 12) tone(mid([69, 69, 65, 67][bar] + 12), t, .09, { type: 'square', vol: .025 });
-    AU.nextT += 60 / AU.bpm / 4; AU.step++;
+    const s = AU.step % 16, t = AU.nextT, bar = Math.floor(AU.step / 16) % 4, u = 60 / AU.bpm / 4;
+    if (s % 4 === 0) kick(t, .6);
+    if (s === 4 || s === 12) clap(t, .22);
+    if (s % 4 === 2) hat(t, .08, .09, .25); else hat(t, .03, .03, -.25);
+    if (AU.urgent) { if (s % 2 === 1) snare(t, .06); if (s === 14 || s === 15) snare(t, .14); }
+    const root = [45, 41, 43, 40][bar];
+    if ([0, 3, 6, 8, 10, 11, 14].includes(s)) bass(mid(root + (s === 6 || s === 14 ? 12 : 0)), t, u * 1.6);
+    if (s === 0 || s === 6) chord(BGM_CH[bar], t, u * 1.3, .022);
+    if (bar === 3 && s === 12) chord(BGM_CH[3].map(m => m + 12), t, u * 3, .02);
+    AU.nextT += u; AU.step++;
   }
 }
 const SFX = {
-  join() { const c = ac(); if (!c) return; const t = c.currentTime; tone(500, t, .12, { slide: 1200, type: 'triangle', vol: .15 }); },
-  start() {
+  join() { const c = ac(); if (!c) return; const t = c.currentTime; tone(420, t, .12, { slide: 1150, type: 'triangle', vol: .16, wet: .3 }); tone(1600, t + .05, .1, { vol: .05, wet: .3 }); },
+  question() {
+    // 問題文の表示：「ダダダ…ジャン！」
     const c = ac(); if (!c) return; const t = c.currentTime;
-    kick(t); chord([60, 64, 67], t, .16, .06); kick(t + .18); chord([62, 66, 69], t + .18, .16, .06);
-    kick(t + .36); crash(t + .36, .25); chord([64, 68, 71, 76], t + .36, .5, .07);
+    [0, .07, .14, .21].forEach((d, i) => snare(t + d, .12 + i * .06));
+    kick(t + .3); timp(mid(33), t + .3, .6, 1.6); cymbal(t + .3, .3);
+    chord([57, 64, 69, 72], t + .3, 1.1, .05, true); horn(mid(45), t + .3, 1.1, { vol: .05 });
+  },
+  start() {
+    // 選択肢の表示：「ジャッ、ジャッ、ジャーン！」からBGM
+    const c = ac(); if (!c) return; const t = c.currentTime;
+    kick(t); chord([60, 64, 67], t, .14, .055); kick(t + .17); chord([62, 66, 69], t + .17, .14, .055);
+    kick(t + .34); cymbal(t + .34, .28); chord([64, 68, 71, 76], t + .34, .55, .06); horn(mid(40), t + .34, .55, { vol: .05 });
     bgmStart();
   },
-  hurry() { AU.urgent = true; AU.bpm = 168; },
-  tick(s) { const c = ac(); if (!c) return; tone(s <= 3 ? 1760 : 1320, c.currentTime, .09, { type: 'square', vol: .06 }); },
+  hurry() { AU.urgent = true; AU.bpm = 150; },
+  tick(s) { const c = ac(); if (!c) return; const t = c.currentTime; tone(s <= 3 ? 1900 : 1400, t, .07, { type: 'triangle', vol: .12, wet: .15 }); tone(s <= 3 ? 950 : 700, t, .05, { vol: .08, wet: .1 }); },
   end() {
     // ホイッスル「ピッ、ピーーッ」
     bgmStop(); const c = ac(); if (!c) return; const t = c.currentTime;
@@ -348,38 +459,41 @@ const SFX = {
   votes() {
     // ラッパ「パパーン！」
     const c = ac(); if (!c) return; const t = c.currentTime;
-    trumpet(mid(67), t, .11); trumpet(mid(67), t + .14, .11);
-    trumpet(mid(72), t + .28, .9, true); trumpet(mid(76), t + .28, .9, true, .6); trumpet(mid(64), t + .28, .9, true, .5);
-    kick(t + .28); crash(t + .28, .18);
+    horn(mid(67), t, .11, { vol: .075 }); horn(mid(67), t + .14, .11, { vol: .075 }); snare(t, .2); snare(t + .14, .25);
+    chord([72, 76, 79], t + .28, .95, .065, true); horn(mid(48), t + .28, .95, { vol: .05 });
+    kick(t + .28); cymbal(t + .28, .25); timp(mid(36), t + .28, .5);
   },
   correct() {
+    // 「ピンポンピンポーン！」＋ブラス＋拍手と歓声
     const c = ac(); if (!c) return; const t = c.currentTime;
-    [1319, 1047, 1319, 1047].forEach((f, i) => tone(f, t + i * .16, .5, { type: 'triangle', vol: .2 }));
-    const u = t + .68; kick(u); crash(u, .3); chord([60, 64, 67, 72], u, .9, .07); chord([72, 76, 79], u + .02, .9, .04);
-    applause(u, 2.5, .8);
+    [1319, 1047, 1319, 1047].forEach((f, i) => { tone(f, t + i * .16, i === 3 ? .9 : .5, { vol: .17, wet: .35 }); tone(f * 2, t + i * .16, .25, { vol: .04, wet: .35 }); tone(f * 3, t + i * .16, .12, { type: 'triangle', vol: .02 }); });
+    const u = t + .7; kick(u); cymbal(u, .3); chord([60, 64, 67, 72], u, 1, .06, true); horn(mid(48), u, 1, { vol: .05 });
+    applause(u, 3, .9); cheer(u, 2, .8);
   },
   jingle() {
     const c = ac(); if (!c) return; const t = c.currentTime;
-    [72, 76, 79, 84].forEach((m, i) => { tone(mid(m), t + i * .09, .25, { type: 'triangle', vol: .14 }); hat(t + i * .09, .06); });
-    kick(t + .36); chord([72, 76, 79], t + .36, .5, .05);
+    [72, 76, 79, 84].forEach((m, i) => { horn(mid(m), t + i * .08, .12, { vol: .05 }); hat(t + i * .08, .06); });
+    kick(t + .34); cymbal(t + .34, .2); chord([72, 76, 79], t + .34, .55, .05);
   },
   finalIntro() {
     const c = ac(); if (!c) return; const t = c.currentTime;
-    roll(t, 1.4); kick(t + 1.4); crash(t + 1.4, .3); chord([55, 59, 62, 67], t + 1.4, 1.2, .07);
+    roll(t, 1.4); kick(t + 1.4); cymbal(t + 1.4, .32); timp(mid(31), t + 1.4, .7, 2); chord([55, 59, 62, 67], t + 1.4, 1.3, .06, true);
+    applause(t + 1.5, 2.5, .7);
   },
   roll(dur) { const c = ac(); if (!c) return; roll(c.currentTime, dur); },
   hit() {
     const c = ac(); if (!c) return; const t = c.currentTime;
-    kick(t); crash(t, .3); chord([60, 64, 67, 72], t, .8, .07); applause(t + .1, 2, .7);
+    kick(t); cymbal(t, .32); timp(mid(36), t, .6); chord([60, 64, 67, 72], t, .9, .06, true); horn(mid(48), t, .9, { vol: .05 });
+    applause(t + .05, 2.8, .9); cheer(t + .05, 1.8, .8);
   },
   winner() {
     const c = ac(); if (!c) return; const t = c.currentTime;
-    kick(t); crash(t, .35);
-    const mel = [[67, 0, .14], [67, .16, .14], [67, .32, .14], [72, .48, .7], [76, 1.2, .2], [74, 1.42, .2], [76, 1.64, .2], [79, 1.86, 1.2]];
-    mel.forEach(([m, d, l]) => { brass(mid(m), t + d, l + .1, .08); brass(mid(m - 12), t + d, l + .1, .04); });
-    [0, .48, 1.2, 1.86].forEach(d => kick(t + d)); crash(t + 1.86, .3);
-    chord([60, 64, 67], t + 1.86, 1.6, .05);
-    applause(t + .2, 5, 1.2);
+    kick(t); cymbal(t, .35); timp(mid(36), t, .7);
+    const mel = [[67, 0, .14], [67, .16, .14], [67, .32, .14], [72, .48, .7], [76, 1.2, .2], [74, 1.42, .2], [76, 1.64, .2], [79, 1.86, 1.4]];
+    mel.forEach(([m, d, l]) => { horn(mid(m), t + d, l + .1, { vol: .075, vib: l > .5 }); horn(mid(m - 12), t + d, l + .1, { vol: .045 }); });
+    [0, .48, 1.2, 1.86].forEach(d => { kick(t + d); timp(mid(36), t + d, .4); }); cymbal(t + 1.86, .35);
+    chord([60, 64, 67], t + 1.86, 1.8, .045, true);
+    applause(t + .2, 6, 1.2); cheer(t + .2, 3.5, 1);
   },
 };
 
@@ -424,7 +538,8 @@ const BONENKAI2 = {
     { text: '【フィナーレ】社長がその場で書く「来年の漢字一文字」は？', choices: ['挑', '飛', '笑', 'それ以外！'], correct: -1, time: 25, image: '' },
   ],
 };
-const H = { rolling: false, quiz: null, game: null, peer: null, conns: new Map(), view: 'edit', timer: null, sound: true, botTimers: [], net: 'connecting', saveT: null, autoCloseT: null };
+const H = { rolling: false, quiz: null, game: null, peer: null, conns: new Map(), view: 'edit', timer: null, sound: true, botTimers: [], net: 'connecting', saveT: null, autoCloseT: null,
+  seq: Date.now(), rIn: null, rOut: null, rInOk: false, rOutOk: false, relayUsed: false, relayT: null, relayLast: 0 };
 
 function normQuiz(r) {
   r = r || {};
@@ -622,16 +737,17 @@ function startGame() {
   if (!H.quiz.questions.length) return toast('問題が1問もありません');
   if (bad >= 0) return toast(`第${bad + 1}問に空欄があります（問題文・選択肢）`);
   H.game = { room: genRoom(), phase: 'lobby', qi: -1, players: {}, correct: {}, revealed: [], qStart: 0, deadline: 0, finalPos: 0, quiz: structuredClone(H.quiz) };
-  H.view = 'game'; openPeer(); renderHost(); saveGame();
+  H.view = 'game'; openPeer(); hostRelayStart(); renderHost(); saveGame();
 }
 function resumeGame() {
   const g = LS.get('mhq-game', null); if (!g) return renderEditor();
   H.game = g; if (g.phase === 'q') g.phase = 'closed';
-  H.view = 'game'; openPeer(); renderHost();
+  H.view = 'game'; openPeer(); hostRelayStart(); renderHost();
 }
 function exitGame() {
   if (!confirm('ゲームを終了して編集画面に戻りますか？\n（進行状況は消えます）')) return;
   clearInterval(H.timer); H.botTimers.forEach(clearTimeout); H.botTimers = []; bgmStop(); H.rolling = false;
+  hostRelayStop(); H.relayUsed = false;
   try { H.peer && H.peer.destroy(); } catch (e) {}
   H.peer = null; H.conns.clear(); H.game = null; LS.del('mhq-game');
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
@@ -644,11 +760,14 @@ function toggleFS() { if (document.fullscreenElement) document.exitFullscreen().
 function setNet(s) {
   H.net = s;
   const el = document.getElementById('net'); if (!el) return;
-  el.className = 'pill ' + (s === 'online' ? 'on' : 'off');
-  el.textContent = s === 'online' ? '● 接続中' : (s === 'connecting' ? '… 準備中' : '⚠ 再接続中');
+  const relay = H.rInOk && H.rOutOk, ok = s === 'online' || relay;
+  el.className = 'pill ' + (ok ? 'on' : 'off');
+  el.textContent = ok ? '● 接続中' : (s === 'connecting' ? '… 準備中' : '⚠ 再接続中');
+  el.title = `直接通信：${s === 'online' ? 'OK' : '×'} ／ 中継：${relay ? 'OK' : '×'}`;
 }
 function openPeer(attempt = 0) {
   if (H.peer) { try { H.peer.destroy(); } catch (e) {} }
+  if (!HAS_PEER) { setNet('offline'); return; }
   setNet('connecting');
   const peer = new Peer(PREFIX + H.game.room, { debug: 0 });
   H.peer = peer;
@@ -662,7 +781,7 @@ function openPeer(attempt = 0) {
   peer.on('error', err => {
     if (H.peer !== peer || !H.game) return;
     if (err.type === 'unavailable-id') {
-      if (H.game.phase === 'lobby' && !Object.keys(H.game.players).length) { H.game.room = genRoom(); openPeer(); renderHost(); }
+      if (H.game.phase === 'lobby' && !Object.keys(H.game.players).length) { H.game.room = genRoom(); openPeer(); hostRelayStart(); renderHost(); }
       else if (attempt < 20) setTimeout(() => { if (H.peer === peer) openPeer(attempt + 1); }, 3000);
     } else if (['network', 'server-error', 'socket-error', 'socket-closed'].includes(err.type)) {
       setNet('reconnecting');
@@ -683,8 +802,7 @@ function onGuestMsg(conn, d) {
     const isNew = !g.players[pid];
     if (isNew) g.players[pid] = { name, answers: {} }; else g.players[pid].name = name;
     conn.pid = pid;
-    const old = H.conns.get(pid); if (old && old !== conn) { try { old.close(); } catch (e) {} }
-    H.conns.set(pid, conn);
+    if (!conn.relay) { const old = H.conns.get(pid); if (old && old !== conn) { try { old.close(); } catch (e) {} } H.conns.set(pid, conn); }
     sendState(pid); saveGameSoon();
     if (g.phase === 'lobby') { renderLobbyChips(); if (isNew) SFX.join(); } else refreshCounts();
   } else if (d.t === 'answer') {
@@ -728,31 +846,87 @@ const answeredCount = () => Object.values(H.game.players).filter(p => p.answers[
 const eligibleCount = () => Object.values(H.game.players).filter(isAlive).length;
 
 // ---------- ゲストへ送信 ----------
-function stateFor(pid, st) {
-  const g = H.game, q = curQ(), p = g.players[pid];
-  const m = { t: 'state', title: g.quiz.title, phase: g.phase, qi: g.qi, total: g.quiz.questions.length, n: Object.keys(g.players).length, mode: g.quiz.mode, name: p ? p.name : '' };
-  const me = st.find(r => r.pid === pid);
-  if (me) m.me = { rank: me.rank, score: me.score, alive: me.alive, label: scoreLabel(me) };
-  if (q && ['q', 'closed', 'votes', 'answer', 'qrank'].includes(g.phase)) {
-    m.q = { text: q.text, choices: q.choices };
+// 全員共通の部分と、1人ずつ違う部分に分ける（中継では共通部分を1回だけ送るため）
+const QPHASES = ['qtext', 'q', 'closed', 'votes', 'answer', 'qrank'];
+function statePublic() {
+  const g = H.game, q = curQ();
+  const m = { t: 'state', title: g.quiz.title, phase: g.phase, qi: g.qi, total: g.quiz.questions.length, n: Object.keys(g.players).length, mode: g.quiz.mode };
+  if (q && QPHASES.includes(g.phase)) {
+    m.q = { text: q.text };
+    if (g.phase !== 'qtext') m.q.choices = q.choices;
     if (g.phase === 'q') m.remain = Math.max(0, g.deadline - Date.now());
-    const a = p && p.answers[g.qi];
-    m.my = { c: a ? a.c : null };
-    if (g.phase === 'answer' || g.phase === 'qrank') { m.correct = g.correct[g.qi]; m.my.ok = !!a && a.c === m.correct; }
-  }
-  if (g.phase === 'final' && me) {
-    const R = Math.min(g.quiz.revealFrom, st.length);
-    m.final = { revealed: me.rank > R || g.finalPos <= me.rank, rank: me.rank, total: st.length };
+    if (g.phase === 'answer' || g.phase === 'qrank') m.correct = g.correct[g.qi];
   }
   return m;
 }
-function sendState(pid) { const c = H.conns.get(pid); if (c && c.open) { try { c.send(stateFor(pid, standings())); } catch (e) {} } }
-function broadcast() { const st = standings(); for (const [pid, c] of H.conns) if (c.open) { try { c.send(stateFor(pid, st)); } catch (e) {} } }
+function statePersonal(pid, st) {
+  const g = H.game, p = g.players[pid], o = { name: p ? p.name : '' };
+  const me = st.find(r => r.pid === pid);
+  if (me) o.me = { rank: me.rank, score: me.score, alive: me.alive, label: scoreLabel(me) };
+  if (curQ() && QPHASES.includes(g.phase)) {
+    const a = p && p.answers[g.qi];
+    o.my = { c: a ? a.c : null };
+    if (g.phase === 'answer' || g.phase === 'qrank') o.my.ok = !!a && a.c === g.correct[g.qi];
+  }
+  if (g.phase === 'final' && me) {
+    const R = Math.min(g.quiz.revealFrom, st.length);
+    o.final = { revealed: me.rank > R || g.finalPos <= me.rank, rank: me.rank, total: st.length };
+  }
+  return o;
+}
+function stateFor(pid, st) { return Object.assign(statePublic(), statePersonal(pid, st), { seq: ++H.seq }); }
+function sendState(pid) { const c = H.conns.get(pid); if (c && c.open) { try { c.send(stateFor(pid, standings())); } catch (e) {} } else relayDirty(); }
+function broadcast() { const st = standings(); for (const [pid, c] of H.conns) if (c.open) { try { c.send(stateFor(pid, st)); } catch (e) {} } relayDirty(); }
+
+// ---------- 中継（幹事側） ----------
+function hostRelayStart() {
+  hostRelayStop();
+  const c = sbClient(); if (!c || !H.game) return;
+  const room = H.game.room;
+  const ping = () => { if (H.rInOk && H.rOutOk) H.rOut.send({ type: 'broadcast', event: 'who', payload: {} }); };
+  H.rIn = c.channel(rTopic(room, 'in'), { config: { broadcast: { self: false } } })
+    .on('broadcast', { event: 'g' }, ({ payload }) => { if (H.game && H.game.room === room) onRelayMsg(payload); })
+    .subscribe(s => { H.rInOk = s === 'SUBSCRIBED'; setNet(H.net); ping(); });
+  H.rOut = c.channel(rTopic(room, 'out'), { config: { broadcast: { self: false } } })
+    .subscribe(s => { H.rOutOk = s === 'SUBSCRIBED'; setNet(H.net); ping(); });
+}
+function hostRelayStop() {
+  [H.rIn, H.rOut].forEach(ch => { if (ch && RL.sb) { try { RL.sb.removeChannel(ch); } catch (e) {} } });
+  H.rIn = H.rOut = null; H.rInOk = H.rOutOk = false; clearTimeout(H.relayT); H.relayT = null;
+}
+function onRelayMsg(d) {
+  if (!d || typeof d !== 'object' || !d.pid) return;
+  H.relayUsed = true;
+  onGuestMsg({ pid: String(d.pid).slice(0, 40), relay: true }, d);
+}
+// 中継は「1秒に1回まで」まとめて送る（無料枠の上限を超えないように）
+function relayDirty() {
+  if (!H.relayUsed || !H.rOutOk || H.relayT) return;
+  H.relayT = setTimeout(relayFlush, Math.max(0, 1000 - (Date.now() - H.relayLast)));
+}
+function relayFlush() {
+  H.relayT = null; const g = H.game; if (!g || !H.rOut || !H.rOutOk) return;
+  const st = standings(), m = {};
+  for (const pid of Object.keys(g.players)) {
+    if (g.players[pid].bot) continue;
+    const c = H.conns.get(pid); if (c && c.open) continue;
+    m[pid] = statePersonal(pid, st);
+  }
+  if (!Object.keys(m).length) return;
+  H.relayLast = Date.now();
+  H.rOut.send({ type: 'broadcast', event: 'h', payload: { seq: ++H.seq, c: statePublic(), m } });
+}
 
 // ---------- 進行 ----------
 function openQuestion(i) {
+  // まず問題文だけのページ。次へで選択肢を出し、そこから制限時間スタート
   const g = H.game, q = g.quiz.questions[i];
-  g.qi = i; g.phase = 'q'; g.qStart = Date.now(); g.deadline = g.qStart + q.time * 1000; g.correct[i] = q.correct;
+  g.qi = i; g.phase = 'qtext'; g.correct[i] = q.correct;
+  SFX.question();
+}
+function startAnswering() {
+  const g = H.game, q = curQ();
+  g.phase = 'q'; g.qStart = Date.now(); g.deadline = g.qStart + q.time * 1000;
   SFX.start(); scheduleBots(); startTick();
 }
 function closeQuestion() {
@@ -785,10 +959,11 @@ function next() {
   const qs = g.quiz.questions;
   switch (g.phase) {
     case 'lobby': if (!Object.keys(g.players).length && !confirm('まだ参加者がいません。始めますか？')) return; openQuestion(0); break;
+    case 'qtext': startAnswering(); break;
     case 'q': closeQuestion(); break;
     case 'closed': g.phase = 'votes'; SFX.votes(); break;
     case 'votes':
-      if (!(g.correct[g.qi] >= 0)) { const p = document.querySelector('.pick'); if (p) { p.classList.remove('need'); void p.offsetWidth; p.classList.add('need'); } return; }
+      if (!(g.correct[g.qi] >= 0)) { toast(`正解の番号を、キーボードの数字キー（1〜${curQ().choices.length}）で選んでから進めてください`, 4000); return; }
       g.phase = 'answer'; if (!g.revealed.includes(g.qi)) g.revealed.push(g.qi); SFX.correct(); break;
     case 'answer': g.phase = 'qrank'; SFX.jingle(); break;
     case 'qrank':
@@ -814,9 +989,10 @@ function nextLabel() {
   const g = H.game;
   switch (g.phase) {
     case 'lobby': return 'クイズを始める';
+    case 'qtext': return '選択肢を表示';
     case 'q': return '締め切る';
     case 'closed': return '票数を見る';
-    case 'votes': return '正解発表';
+    case 'votes': return curQ().correct === -1 && g.correct[g.qi] >= 0 ? '正解発表 ✓' : '正解発表';
     case 'answer': return '正解者ランキング';
     case 'qrank': return g.qi + 1 < g.quiz.questions.length ? '次の問題へ' : '最終結果発表へ';
     case 'final': { const R = Math.min(g.quiz.revealFrom, Object.keys(g.players).length); return g.finalPos > R ? `${R}位から発表` : (g.finalPos > 1 ? `${g.finalPos - 1}位を発表` : 'おしまい'); }
@@ -860,7 +1036,7 @@ function renderLobbyChips() {
 function renderHost() {
   if (H.view !== 'game') return;
   const g = H.game, total = g.quiz.questions.length;
-  const views = { lobby: viewLobby, q: viewQuestion, closed: viewQuestion, votes: viewQuestion, answer: viewQuestion, qrank: viewQRank, final: viewFinal };
+  const views = { lobby: viewLobby, qtext: viewQText, q: viewQuestion, closed: viewQuestion, votes: viewQuestion, answer: viewQuestion, qrank: viewQRank, final: viewFinal };
   const done = g.phase === 'final' && g.finalPos <= 1;
   app.innerHTML = `<div class="stage">
     <div class="topbar"><span class="brand">${esc(g.quiz.title)}</span>
@@ -873,7 +1049,6 @@ function renderHost() {
       <button class="btn sm" data-act="fs">⛶ 全画面</button>
       <button class="btn sm" data-act="snd">${H.sound ? '🔊 音あり' : '🔇 音なし'}</button>
       ${g.phase !== 'lobby' ? `<button class="btn sm" data-act="qr">QRを表示</button>` : ''}
-      ${pickUI()}
       <span class="hint">スペースキーでも進めます</span>
       <button class="next" data-act="next" ${done || H.rolling ? 'disabled' : ''}>${nextLabel()} ▶</button>
     </div>
@@ -881,18 +1056,12 @@ function renderHost() {
   setNet(H.net);
   if (g.phase === 'lobby') { drawQR(document.getElementById('qr'), Math.min(innerHeight * .46, innerWidth * .32)); renderLobbyChips(); }
 }
-// 「当日決める」問題の正解は、画面下の小さな数字ボタン（またはキーボードの数字）で、会場に気づかれないように選ぶ
-const canPick = () => { const g = H.game, q = curQ(); return q && q.correct === -1 && (g.phase === 'closed' || g.phase === 'votes'); };
-function pickUI() {
-  if (!canPick()) return '';
-  const cor = H.game.correct[H.game.qi];
-  return `<span class="pick" title="正解の番号（キーボードの数字でも選べます）">正解${curQ().choices.map((c, i) => `<button class="pk ${cor === i ? 'on' : ''}" data-act="pick" data-ci="${i}">${i + 1}</button>`).join('')}</span>`;
-}
+// 「当日決める」問題の正解は、キーボードの数字キーで選ぶ（会場の画面には何も出さない）
+const canPick = () => { const g = H.game, q = curQ(); return q && q.correct === -1 && ['q', 'closed', 'votes'].includes(g.phase); };
 function setPick(ci) {
   if (!canPick() || ci < 0 || ci >= curQ().choices.length) return;
   H.game.correct[H.game.qi] = ci;
-  document.querySelectorAll('.pk').forEach((b, i) => b.classList.toggle('on', i === ci));
-  document.querySelector('.pick')?.classList.remove('need');
+  const b = document.querySelector('.next'); if (b) b.textContent = nextLabel() + ' ▶';
   saveGame();
 }
 function drawQR(el, size) {
@@ -918,6 +1087,16 @@ function viewLobby() {
     </div>
   </div>`;
 }
+// 1ページ目：問題文だけを大きく
+function viewQText() {
+  const g = H.game, q = curQ(), img = safeImg(q.image);
+  return `<div class="qbig">
+    <div class="qlabel">第${g.qi + 1}問</div>
+    <div class="qtext">${esc(q.text)}</div>
+    ${img ? `<img class="qimg" src="${esc(img)}" alt="">` : ''}
+  </div>`;
+}
+// 2ページ目：選択肢（問題文は上に小さく）
 function viewQuestion() {
   const g = H.game, q = curQ(), ph = g.phase, cor = g.correct[g.qi];
   const counts = voteCounts(), tot = counts.reduce((a, b) => a + b, 0), mx = Math.max(1, ...counts);
@@ -925,7 +1104,7 @@ function viewQuestion() {
   const remain = Math.max(0, g.deadline - Date.now()), img = safeImg(q.image);
   return `<div class="qwrap">
     <div class="qhead">
-      <div class="qtext">${esc(q.text)}</div>
+      <div class="qmini">${esc(q.text)}</div>
       ${ph === 'q' ? `<div class="cd ${remain <= 5000 ? 'urgent' : ''}"><span id="cd">${Math.ceil(remain / 1000)}</span></div>` : ''}
       ${ph === 'closed' ? `<div class="stamp">締め切り！</div>` : ''}
     </div>
@@ -1000,12 +1179,12 @@ function gameAct(act, el) {
     case 'qr': showQRModal(); break;
     case 'copyUrl': copyText(joinURL()); break;
     case 'bots': addBots(5); break;
-    case 'pick': setPick(+el.dataset.ci); break;
   }
 }
 
 // ================= ゲスト（参加者） =================
-const G = { pid: null, name: '', peer: null, conn: null, st: null, cdT: null, deadline: 0, retry: 0, rt: null, pending: null };
+const G = { pid: null, name: '', peer: null, conn: null, st: null, cdT: null, deadline: 0, retry: 0, rt: null, pending: null, pendT: null,
+  seq: 0, lastKey: '', p2pOk: false, fbT: null, rCh: null, rOk: false };
 function guestInit() {
   G.pid = LS.get('mhq-pid-' + ROOM, null) || uid(); LS.set('mhq-pid-' + ROOM, G.pid);
   G.name = LS.get('mhq-name', '');
@@ -1018,7 +1197,7 @@ function guestInit() {
     const v = document.getElementById('nm').value.replace(/\s+/g, ' ').trim().slice(0, 16);
     if (!v) { toast('ニックネームを入力してください'); return; }
     G.name = v; LS.set('mhq-name', v); LS.set('mhq-joined-' + ROOM, true);
-    if (G.conn && G.conn.open) G.conn.send({ t: 'join', pid: G.pid, name: G.name }); else connectGuest();
+    if ((G.conn && G.conn.open) || G.rOk) { sendJoin(); renderGuest(); } else connectGuest();
   });
 }
 function renderJoin() {
@@ -1033,9 +1212,39 @@ function renderJoin() {
 function guestMsg(title, sub) {
   app.innerHTML = `<div class="guest"><div class="gcenter"><div class="big">${esc(title)}</div>${sub ? `<p>${esc(sub)}</p>` : ''}</div></div>`;
 }
-function banner(text) { const b = document.getElementById('gbanner'); if (b) { b.textContent = text; b.hidden = !text; } else if (text && !G.st) guestMsg(text); }
+function banner(text) {
+  if (text && G.rOk && G.st) text = ''; // 中継で届いているなら警告は出さない
+  const b = document.getElementById('gbanner'); if (b) { b.textContent = text; b.hidden = !text; } else if (text && !G.st) guestMsg(text);
+}
+function sendJoin() {
+  const m = { t: 'join', pid: G.pid, name: G.name };
+  if (G.conn && G.conn.open) { try { G.conn.send(m); } catch (e) {} }
+  if (G.rOk) relayPost(ROOM, m);
+}
+// 直接通信が一定時間つながらなければ中継に切り替える
+function armFallback(ms) {
+  if (G.rCh) return;
+  clearTimeout(G.fbT);
+  G.fbT = setTimeout(() => { if (!(G.conn && G.conn.open && G.p2pOk)) guestRelayStart(); }, ms);
+}
+function guestRelayStart() {
+  if (G.rCh || !HAS_SB) return;
+  const c = sbClient();
+  G.rCh = c.channel(rTopic(ROOM, 'out'), { config: { broadcast: { self: false } } })
+    .on('broadcast', { event: 'h' }, ({ payload }) => {
+      const mine = payload && payload.m && payload.m[G.pid];
+      if (mine) onHostMsg(Object.assign({}, payload.c, mine, { seq: payload.seq }));
+    })
+    .on('broadcast', { event: 'who' }, () => sendJoin())
+    .subscribe(s => {
+      if (s === 'SUBSCRIBED') { G.rOk = true; sendJoin(); pushPending(); }
+      else if (s === 'CHANNEL_ERROR' || s === 'TIMED_OUT' || s === 'CLOSED') G.rOk = false;
+    });
+}
 function connectGuest() {
   if (!G.st) guestMsg('接続しています…');
+  if (!HAS_PEER) { guestRelayStart(); return; }
+  armFallback(G.st ? 4000 : 6000);
   if (G.peer && !G.peer.destroyed) { if (G.peer.open) dial(); return; }
   const peer = new Peer({ debug: 0 }); G.peer = peer;
   peer.on('open', () => { if (G.peer === peer) dial(); });
@@ -1050,12 +1259,14 @@ function dial() {
   if (G.conn) { try { G.conn.close(); } catch (e) {} }
   const conn = G.peer.connect(PREFIX + ROOM, { reliable: true }); G.conn = conn;
   conn.on('open', () => { if (G.conn !== conn) return; G.retry = 0; conn.send({ t: 'join', pid: G.pid, name: G.name }); if (G.pending) conn.send(G.pending); });
-  conn.on('data', d => { if (G.conn === conn) onHostMsg(d); });
-  conn.on('close', () => { if (G.conn === conn) { banner('接続が切れました。再接続しています…'); scheduleRedial(false); } });
+  conn.on('data', d => { if (G.conn === conn) { G.p2pOk = true; onHostMsg(d); } });
+  conn.on('close', () => { if (G.conn === conn) { G.p2pOk = false; banner('接続が切れました。再接続しています…'); scheduleRedial(false); } });
   conn.on('error', () => {});
 }
 function scheduleRedial(full, delay) {
   clearTimeout(G.rt);
+  armFallback(4000);
+  if (G.rOk && G.st) return; // 中継で動いているので直接通信の再接続はしない
   G.rt = setTimeout(() => {
     if (full || !G.peer || G.peer.destroyed) { try { G.peer && G.peer.destroy(); } catch (e) {} G.peer = null; connectGuest(); }
     else if (G.peer.disconnected) { try { G.peer.reconnect(); } catch (e) {} setTimeout(() => { if (G.peer && G.peer.open) dial(); }, 1200); }
@@ -1064,6 +1275,11 @@ function scheduleRedial(full, delay) {
 }
 function onHostMsg(d) {
   if (!d || d.t !== 'state') return;
+  if (d.seq != null) { if (d.seq < G.seq) return; G.seq = d.seq; } // 古い知らせは無視
+  clearTimeout(G.fbT);
+  const key = JSON.stringify(Object.assign({}, d, { seq: 0, remain: 0 }));
+  if (key === G.lastKey) return; // 中身が同じなら描き直さない
+  G.lastKey = key;
   const prev = G.st; G.st = d;
   if (d.phase === 'q') { G.deadline = performance.now() + (d.remain || 0); if (!prev || prev.qi !== d.qi || prev.phase !== 'q') navigator.vibrate?.(60); }
   if ((d.my && d.my.c != null) || (G.pending && (d.phase !== 'q' || d.qi !== G.pending.qi))) G.pending = null;
@@ -1077,6 +1293,8 @@ function renderGuest() {
     body = `<div class="gcenter"><div class="big">✅ 参加しました</div><div class="nm">${esc(G.name)} さん</div>
       <p>クイズが始まるまで、この画面のままお待ちください</p><p>現在 ${s.n}人 が参加中</p>
       <button class="link" data-act="rename">名前を変更する</button></div>`;
+  } else if (s.phase === 'qtext') {
+    body = `<div class="gq">${esc(s.q.text)}</div><div class="gcenter"><div class="big">👀 スクリーンに注目！</div><p>まもなく選択肢が表示されます</p></div>`;
   } else if (s.phase === 'q') {
     const myc = s.my.c != null ? s.my.c : (G.pending ? G.pending.c : null);
     if (me.alive === false) body = `<div class="gq">${esc(s.q.text)}</div><div class="gcenter"><div class="big">💀 脱落しました</div><p>このあとは観戦をお楽しみください</p></div>`;
@@ -1115,11 +1333,17 @@ function renderGuest() {
 function guestAct(act, el) {
   if (act === 'ans') {
     const s = G.st; if (!s || s.phase !== 'q' || s.my.c != null || G.pending) return;
-    const msg = { t: 'answer', qi: s.qi, c: +el.dataset.ci };
-    G.pending = msg; navigator.vibrate?.(30);
-    if (G.conn && G.conn.open) { try { G.conn.send(msg); } catch (e) {} }
-    renderGuest();
+    G.pending = { t: 'answer', qi: s.qi, c: +el.dataset.ci, pid: G.pid }; navigator.vibrate?.(30);
+    pushPending(); renderGuest();
   } else if (act === 'rename') renderJoin();
+}
+// 回答を送る（受け付けの返事が来るまで3秒ごとに送り直す）
+function pushPending() {
+  clearTimeout(G.pendT);
+  const m = G.pending; if (!m) return;
+  if (G.conn && G.conn.open) { try { G.conn.send(m); } catch (e) {} }
+  if (G.rOk) relayPost(ROOM, m);
+  G.pendT = setTimeout(pushPending, 3000);
 }
 
 // ================= 起動 =================
