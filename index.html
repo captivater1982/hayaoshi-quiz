@@ -231,7 +231,11 @@ button.mcc:active{transform:scale(.98)}
 .tbtn{background:#fff;border:2px solid var(--line);border-radius:12px;padding:12px;font-size:17px;font-weight:800;color:var(--brand2)}
 .tbtn.on{background:var(--brand);border-color:var(--brand);color:#fff}
 .tname{font-size:18px;font-weight:800;color:var(--brand2)!important}
-.tline{font-size:16px;color:var(--text)!important}.tline b{color:var(--brand);font-size:22px}
+.qrank.solo{grid-template-columns:1fr}
+.qrank.solo .panel{display:flex;flex-direction:column;overflow:hidden}
+.qrank.solo .rl{flex:1;min-height:0;gap:.8vh 1.6vw;grid-template-rows:repeat(10,minmax(0,1fr))}
+.qrank.solo .rl li{min-width:0;padding:0 1.2vw;line-height:1.2;font-size:min(1.9vw,3.1vh)}
+.qrank.solo .rl.two{grid-template-columns:1fr 1fr;grid-auto-flow:column}
 </style>
 </head>
 <body>
@@ -1009,8 +1013,6 @@ function statePersonal(pid, st) {
   if (me) o.me = { rank: me.rank, score: me.score, alive: me.alive, label: scoreLabel(me) };
   if (g.quiz.teamMode && p && g.quiz.teams[p.team] != null) {
     o.tname = g.quiz.teams[p.team];
-    const t = g.revealed.length ? teamStandings(st).find(x => x.idx === p.team) : null;
-    if (t) o.tr = { rank: t.rank, of: teamStandings(st).length, avg: fmtAvg(t.avg) };
   }
   if (curQ() && QPHASES.includes(g.phase)) {
     const a = p && p.answers[g.qi];
@@ -1354,22 +1356,14 @@ function viewQRank() {
   const g = H.game, cor = g.correct[g.qi], mode = g.quiz.mode;
   const ans = Object.values(g.players).filter(p => p.answers[g.qi]);
   const list = ans.filter(p => p.answers[g.qi].c === cor).sort((a, b) => a.answers[g.qi].ms - b.answers[g.qi].ms);
-  const st = standings(), top = st.slice(0, 5), alive = st.filter(r => r.alive).length;
-  return `<div class="qrank">
-    <div class="panel"><h3>⚡ 第${g.qi + 1}問 正解者（速い順）</h3>
-      <div class="sub">正解 ${list.length}人 / 回答 ${ans.length}人${mode === 'split' && list.length ? `　→ 1人 ${Math.round(1000 / list.length).toLocaleString()}点` : ''}${mode === 'rank' ? '　（速い順に 10・9・8・7・6点、6位以下5点）' : ''}</div>
-      ${list.length ? `<ol class="rl">${list.slice(0, 10).map((p, i) => `<li class="${i === 0 ? 'r1' : ''}" style="animation-delay:${(9 - Math.min(i, 9)) * .12}s"><span class="no">${i + 1}</span><span class="nm">${esc(p.name)}</span><span class="v">${sec(p.answers[g.qi].ms)}${mode === 'rank' ? ` <b class="pt">+${Math.max(5, 10 - i)}点</b>` : ''}</span></li>`).join('')}</ol>` : `<div class="empty">正解者はいませんでした…！</div>`}
+  // 総合順位・チーム順位は最終発表まで出さない。その問題の早押し順だけを20位まで
+  const shown = list.slice(0, 20), st = mode === 'survival' ? standings() : [];
+  return `<div class="qrank solo">
+    <div class="panel"><h3>⚡ 第${g.qi + 1}問 早押しランキング</h3>
+      <div class="sub">正解 ${list.length}人 / 回答 ${ans.length}人${mode === 'split' && list.length ? `　→ 1人 ${Math.round(1000 / list.length).toLocaleString()}点` : ''}${mode === 'rank' ? '　（速い順に 10・9・8・7・6点、6位以下5点）' : ''}${mode === 'survival' ? `　生き残り ${st.filter(r => r.alive).length}人 / ${st.length}人` : ''}</div>
+      ${list.length ? `<ol class="rl ${shown.length > 10 ? 'two' : ''}">${shown.map((p, i) => `<li class="${i === 0 ? 'r1' : ''}" style="animation-delay:${((shown.length - 1 - i) * .08).toFixed(2)}s"><span class="no">${i + 1}</span><span class="nm">${esc(p.name)}</span><span class="v">${sec(p.answers[g.qi].ms)}${mode === 'rank' ? ` <b class="pt">+${Math.max(5, 10 - i)}点</b>` : ''}</span></li>`).join('')}</ol>` : `<div class="empty">正解者はいませんでした…！</div>`}
     </div>
-    ${g.quiz.teamMode ? viewTeamPanel(st) : `<div class="panel"><h3>🏆 現在の総合順位</h3>
-      ${mode === 'survival' ? `<div class="sub">生き残り ${alive}人 / ${st.length}人</div>` : ''}
-      ${top.length ? `<ol class="rl">${top.map(r => `<li class="${r.rank === 1 ? 'r1' : ''}"><span class="no">${r.rank}</span><span class="nm">${esc(r.name)}</span><span class="v">${ptLabel(r)}</span></li>`).join('')}</ol>` : `<div class="empty">参加者がいません</div>`}
-    </div>`}
   </div>`;
-}
-function viewTeamPanel(st) {
-  const ts = teamStandings(st);
-  return `<div class="panel"><h3>🏆 チーム順位</h3><div class="sub">チーム内の合計点 ÷ 人数（平均点）</div>
-    ${ts.length ? `<ol class="rl">${ts.map(t => `<li class="${t.rank === 1 ? 'r1' : ''}"><span class="no">${t.rank}</span><span class="nm">${esc(t.name)}</span><span class="v">${fmtAvg(t.avg)}点</span></li>`).join('')}</ol>` : '<div class="empty">参加者がいません</div>'}</div>`;
 }
 function viewFinal() {
   const g = H.game, st = finalList(), unit = g.quiz.teamMode ? 'チーム' : '名';
@@ -1570,7 +1564,6 @@ function renderGuest() {
       <p>正解：${s.correct >= 0 ? (s.correct + 1) + '. ' + esc(s.q.choices[s.correct]) : '—'}</p>
       ${mode === 'survival' ? `<p style="font-size:18px;color:var(--text)">${me.alive ? '🔥 生き残り中！' : '💀 脱落'}</p>` : ''}
       ${me.rank ? `<p style="font-size:18px;color:var(--text)">現在 <b style="color:var(--gold);font-size:26px">${me.rank}位</b> / ${s.n}人</p><p>${esc(me.label)}</p>` : ''}
-      ${s.tr ? `<p class="tline">${esc(s.tname)}：<b>${s.tr.rank}位</b> / ${s.tr.of}チーム（平均 ${esc(s.tr.avg)}点）</p>` : ''}
     </div>`;
   } else if (s.phase === 'final') {
     const f = s.final;
@@ -1632,7 +1625,7 @@ function renderMC() {
     if (s.q.correct === -1) body += `<p class="mchint">${s.cor >= 0 ? (s.canPick ? '✓ 正解を設定しました（タップで変更できます）' : '✓ 正解は設定済みです') : (s.canPick ? '👆 正解の選択肢をタップして選んでください（会場の画面には出ません）' : 'この問題の正解は、選択肢を表示したあとにここで選びます')}</p>`;
     else body += `<p class="mchint">正解と票数は、この画面だけに表示されています</p>`;
   }
-  if (s.teams) body += `<div class="mcbox"><small>${s.phase === 'final' ? 'チーム最終順位（発表用カンペ）' : 'チーム順位'}</small>${s.teams.map(r => `<div class="mcr"><b>${r.rank}位</b><span>${esc(r.name)}</span><em>${esc(r.v)}</em></div>`).join('')}</div>`;
+  if (s.teams) body += `<div class="mcbox"><small>${s.phase === 'final' ? 'チーム最終順位（発表用カンペ）' : 'チーム順位（最終発表まで秘密）'}</small>${s.teams.map(r => `<div class="mcr"><b>${r.rank}位</b><span>${esc(r.name)}</span><em>${esc(r.v)}</em></div>`).join('')}</div>`;
   if (s.top) body += `<div class="mcbox"><small>${s.phase === 'final' ? (s.teams ? '個人順位' : '最終順位（発表用カンペ）') : '個人順位'}</small>${s.top.map(r => `<div class="mcr"><b>${r.rank}位</b><span>${esc(r.name)}</span><em>${esc(r.v)}</em></div>`).join('') || '<div>参加者がいません</div>'}</div>`;
   if (s.nextQ) body += `<div class="mcbox"><small>次の問題</small>${esc(s.nextQ)}</div>`;
   app.innerHTML = `<div class="guest mc">
