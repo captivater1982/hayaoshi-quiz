@@ -495,7 +495,7 @@ let clipSrcs = [];
 function loadClips() {
   const C = window.OfflineAudioContext || window.webkitOfflineAudioContext; if (!C) return Promise.resolve();
   const oc = new C(1, 1, 44100);
-  return Promise.all(CLIP_NAMES.map(n => fetch('sounds/' + n + '.mp3').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); })
+  return Promise.all(CLIP_NAMES.map(n => fetch('sounds/' + n + '.mp3?v=' + APP_VER).then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); })
     .then(b => oc.decodeAudioData(b)).then(b => { CLIPS[n] = b; }).catch(() => {})));
 }
 // 鳴らせたら長さ（秒）、鳴らせなければ 0 を返す
@@ -635,8 +635,22 @@ function normQuiz(r) {
 }
 function saveQuiz() { if (!LS.set('mhq-quiz', H.quiz)) toast('ブラウザに保存できませんでした（画像が大きすぎる可能性）。「JSONで書き出し」で保存してください'); }
 
+// ---------- 新しい版への自動切り替え ----------
+// 公開のたびに APP_VER と version.txt を同じ値に更新する。ブラウザに古い版が残っていたら読み込み直す（ゲーム中はしない）
+const APP_VER = '2026-12-19-1519';
+async function checkUpdate() {
+  if (H.view === 'game') return;
+  try {
+    const r = await fetch('version.txt?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
+    const v = (await r.text()).trim();
+    if (!/^[\d-]{8,20}$/.test(v) || v <= APP_VER || H.view === 'game') return;
+    if (sessionStorage.getItem('mhq-upd') === v) return; // 同じ版で何度も読み込み直さない
+    sessionStorage.setItem('mhq-upd', v); location.replace(location.pathname + '?v=' + v);
+  } catch (e) {}
+}
 function hostInit() {
-  loadClips();
+  loadClips(); checkUpdate();
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); });
   H.quiz = normQuiz(LS.get('mhq-quiz', null) || SAMPLE);
   renderEditor();
   document.addEventListener('keydown', e => {
@@ -657,7 +671,7 @@ function renderEditor() {
   const y = scrollY;
   app.innerHTML = `
   <div class="wrap">
-    <header class="ed-head"><h1>🎉 みんなで早押しクイズ<small>幹事用 編集画面</small></h1>
+    <header class="ed-head"><h1>🎉 みんなで早押しクイズ<small>幹事用 編集画面（版 ${APP_VER}）</small></h1>
       <p>問題を作って「会場を開く」を押すと、ゲストはQRコードを読むだけで自分のスマホから参加できます。編集内容はこのブラウザに自動保存されます。</p></header>
     ${saved && saved.phase && saved.phase !== 'lobby' ? `<div class="card resume"><b>進行中のゲームがあります</b>（${saved.phase === 'final' ? '最終結果' : '第' + (saved.qi + 1) + '問'}・参加 ${Object.keys(saved.players || {}).length}人）
       <div class="row" style="margin-top:10px"><button class="btn primary" data-act="resume">続きから再開</button><button class="btn" data-act="discard">破棄する</button></div></div>` : ''}
