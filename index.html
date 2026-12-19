@@ -223,6 +223,15 @@ button.mcc:active{transform:scale(.98)}
 .mcmodal h3{margin:0 0 10px;color:var(--brand);font-size:22px}
 .mcmodal .warn{text-align:left}
 .mcmodal .qrbox{display:inline-block;--qs:min(40vh,30vw,340px);border-width:2px}
+.tgrp{width:100%;display:flex;flex-wrap:wrap;gap:6px;align-items:center;padding:4px 0;border-bottom:1px dashed var(--line)}
+.tgrp>b{color:var(--brand);font-size:clamp(14px,1.4vw,22px);margin-right:6px;min-width:6em}
+.tgrp>b small{color:var(--muted);font-weight:400;margin-left:6px;font-size:.8em}
+.rl li .v .pt{color:var(--ok)}
+.tsel{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tbtn{background:#fff;border:2px solid var(--line);border-radius:12px;padding:12px;font-size:17px;font-weight:800;color:var(--brand2)}
+.tbtn.on{background:var(--brand);border-color:var(--brand);color:#fff}
+.tname{font-size:18px;font-weight:800;color:var(--brand2)!important}
+.tline{font-size:16px;color:var(--text)!important}.tline b{color:var(--brand);font-size:22px}
 </style>
 </head>
 <body>
@@ -237,6 +246,7 @@ const MC = (params.get('mc') || '').replace(/[^0-9a-z]/gi, '').slice(0, 24); // 
 const PREFIX = 'minna-hayaoshi-v1-';
 const COLORS = ['#e5484d', '#3e7ef0', '#22a55a', '#e0a100', '#8e4fe0', '#f06a1d'];
 const MODES = [
+  { id: 'rank', name: '早押しポイント（10点〜5点）', desc: '正解した人に、回答が早い順で 1位10点・2位9点・3位8点・4位7点・5位6点・6位以下5点。不正解・未回答は0点。' },
   { id: 'speed', name: '早押しクイズ（正解数＋速さ）', desc: '正解した数で競います。同じ数なら、正解した問題の回答時間の合計が短い人が上位。' },
   { id: 'split', name: 'ポイント山分け', desc: '1問1,000点を正解者で山分け。正解者が少ない難問ほど高得点になり、逆転しやすいルールです。' },
   { id: 'survival', name: 'サバイバル', desc: '間違えるか未回答で脱落。最後まで残った人が優勝（同じなら速さ順）。' },
@@ -305,9 +315,10 @@ function ac() {
       const C = window.AudioContext || window.webkitAudioContext; if (!C) return null;
       const c = AU.ctx = new C();
       const comp = c.createDynamicsCompressor(); comp.threshold.value = -14; comp.knee.value = 8; comp.ratio.value = 5; comp.attack.value = .003; comp.release.value = .2;
-      AU.master = c.createGain(); AU.master.gain.value = .85; AU.master.connect(comp); comp.connect(c.destination);
+      const lim = c.createDynamicsCompressor(); lim.threshold.value = -3; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = .001; lim.release.value = .12;
+      AU.master = c.createGain(); AU.master.gain.value = .6; AU.master.connect(comp); comp.connect(lim); lim.connect(c.destination);
       AU.rev = c.createConvolver(); AU.rev.buffer = impulse(c, 2.4, 3.2);
-      const rg = c.createGain(); rg.gain.value = .35; AU.rev.connect(rg); rg.connect(AU.master);
+      const rg = c.createGain(); rg.gain.value = .25; AU.rev.connect(rg); rg.connect(AU.master);
       AU.noiseBuf = c.createBuffer(1, c.sampleRate * 2, c.sampleRate);
       const d = AU.noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     }
@@ -319,7 +330,7 @@ function ac() {
 function out(node, o = {}) {
   const c = AU.ctx; let n = node;
   if (o.pan && c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = o.pan; n.connect(p); n = p; }
-  n.connect(AU.master);
+  n.connect(o.bus || AU.bus || AU.master); // AU.bus：優勝曲など、あとで止められる音のまとめ先
   const w = o.wet ?? .2; if (w > 0) { const wg = c.createGain(); wg.gain.value = w; n.connect(wg); wg.connect(AU.rev); }
 }
 function tone(f, t, dur, o = {}) {
@@ -402,9 +413,15 @@ function whistle(t, dur) {
   osc.start(t); lfo.start(t); osc.stop(t + dur + .02); lfo.stop(t + dur + .02);
   noise(t, dur, { ft: 'bandpass', f: 2850, q: 3, vol: .06, wet: .4 });
 }
+// ドラムロール：スネアだけを細かく連打して、だんだん大きく
 function roll(t, dur) {
-  let x = t; while (x < t + dur) { const k = (x - t) / dur; snare(x, .06 + .3 * k); x += .042; }
-  for (let x2 = t; x2 < t + dur; x2 += .09) timp(mid(38), x2, .12 + .25 * (x2 - t) / dur, .25);
+  let x = t; while (x < t + dur) { const k = (x - t) / dur; noise(x, .05, { ft: 'bandpass', f: 2400, q: .7, vol: .05 + .2 * k * k, wet: .25 }); x += .034; }
+}
+// 「ジャジャーン！」
+function jajan(t, v = 1) {
+  kick(t, .6 * v); chord([60, 64, 67], t, .13, .035 * v);
+  kick(t + .19, .7 * v); cymbal(t + .19, .18 * v); timp(mid(36), t + .19, .4 * v);
+  chord([60, 64, 67, 72], t + .19, 1.2, .035 * v, true);
 }
 // 拍手：数百人分の手拍子を左右に散らし、ざわめきの層を重ねる
 function applause(t, dur, v = 1) {
@@ -461,14 +478,33 @@ function bgmTick() {
     AU.nextT += u; AU.step++;
   }
 }
+function winnerSong(t0) {
+  const b = 60 / 116; // 1拍の長さ
+  const mel = [[72, 1], [76, .5], [79, .5], [84, 1.5], [79, .5], [81, 1], [79, .5], [76, .5], [79, 2], [77, 1], [81, .5], [77, .5], [76, 1], [79, 1], [74, 1], [76, .5], [77, .5], [79, 2],
+    [72, 1], [76, .5], [79, .5], [84, 1.5], [86, .5], [88, 1], [86, .5], [84, .5], [81, 2], [77, 1], [81, 1], [79, 1], [83, 1], [84, 3]];
+  let x = t0; for (const [m, l] of mel) { horn(mid(m), x, l * b * .92, { vol: .045, vib: l >= 1.5 }); x += l * b; }
+  const prog = [[48, [60, 64, 67]], [45, [57, 60, 64]], [41, [57, 60, 65]], [43, [55, 59, 62]], [48, [60, 64, 67]], [45, [57, 60, 64]], [41, [57, 60, 65]], [48, [60, 64, 67]]];
+  prog.forEach(([root, ch], bar) => {
+    const s0 = t0 + bar * 4 * b;
+    for (let k = 0; k < 4; k++) {
+      const tt = s0 + k * b;
+      if (k % 2 === 0) { kick(tt, .45); bass(mid(root), tt, b * 1.6); } else snare(tt, .12);
+      hat(tt, .03); hat(tt + b / 2, .02);
+    }
+    if (bar === 6) { chord(ch, s0, b * 2, .018); chord([55, 59, 62], s0 + 2 * b, b * 2, .018); } else chord(ch, s0, b * (bar === 7 ? 3.5 : 3.8), .018);
+  });
+  const end = t0 + 32 * b; kick(end - b, .6); cymbal(end - b, .2); timp(mid(36), end - b, .4);
+}
 const SFX = {
   join() { const c = ac(); if (!c) return; const t = c.currentTime; tone(420, t, .12, { slide: 1150, type: 'triangle', vol: .16, wet: .3 }); tone(1600, t + .05, .1, { vol: .05, wet: .3 }); },
   question() {
-    // 問題文の表示：「ダダダ…ジャン！」
+    // 問題文の表示：「デデン！」
     const c = ac(); if (!c) return; const t = c.currentTime;
-    [0, .07, .14, .21].forEach((d, i) => snare(t + d, .12 + i * .06));
-    kick(t + .3); timp(mid(33), t + .3, .6, 1.6); cymbal(t + .3, .3);
-    chord([57, 64, 69, 72], t + .3, 1.1, .05, true); horn(mid(45), t + .3, 1.1, { vol: .05 });
+    [[0, .14], [.2, .9]].forEach(([d, len]) => {
+      kick(t + d, .8); timp(mid(38), t + d, .5, len + .3);
+      chord([38, 50, 57], t + d, len, .04); horn(mid(62), t + d, len, { vol: .03 });
+    });
+    cymbal(t + .2, .12, 1.6);
   },
   start() {
     // 選択肢の表示：「ジャッ、ジャッ、ジャーン！」からBGM
@@ -492,11 +528,11 @@ const SFX = {
     kick(t + .28); cymbal(t + .28, .25); timp(mid(36), t + .28, .5);
   },
   correct() {
-    // 「ピンポンピンポーン！」＋ブラス＋拍手と歓声
+    // 「ピンポーン！」
     const c = ac(); if (!c) return; const t = c.currentTime;
-    [1319, 1047, 1319, 1047].forEach((f, i) => { tone(f, t + i * .16, i === 3 ? .9 : .5, { vol: .17, wet: .35 }); tone(f * 2, t + i * .16, .25, { vol: .04, wet: .35 }); tone(f * 3, t + i * .16, .12, { type: 'triangle', vol: .02 }); });
-    const u = t + .7; kick(u); cymbal(u, .3); chord([60, 64, 67, 72], u, 1, .06, true); horn(mid(48), u, 1, { vol: .05 });
-    applause(u, 3, .9); cheer(u, 2, .8);
+    [[1319, 0, .45], [1047, .3, 1.8]].forEach(([f, d, len]) => {
+      tone(f, t + d, len, { vol: .22, wet: .3 }); tone(f * 2, t + d, len * .4, { vol: .04, wet: .3 }); tone(f * 3, t + d, .15, { type: 'triangle', vol: .015, wet: .2 });
+    });
   },
   jingle() {
     const c = ac(); if (!c) return; const t = c.currentTime;
@@ -505,23 +541,28 @@ const SFX = {
   },
   finalIntro() {
     const c = ac(); if (!c) return; const t = c.currentTime;
-    roll(t, 1.4); kick(t + 1.4); cymbal(t + 1.4, .32); timp(mid(31), t + 1.4, .7, 2); chord([55, 59, 62, 67], t + 1.4, 1.3, .06, true);
-    applause(t + 1.5, 2.5, .7);
+    roll(t, 1.3); jajan(t + 1.3);
   },
   roll(dur) { const c = ac(); if (!c) return; roll(c.currentTime, dur); },
   hit() {
-    const c = ac(); if (!c) return; const t = c.currentTime;
-    kick(t); cymbal(t, .32); timp(mid(36), t, .6); chord([60, 64, 67, 72], t, .9, .06, true); horn(mid(48), t, .9, { vol: .05 });
-    applause(t + .05, 2.8, .9); cheer(t + .05, 1.8, .8);
+    // 2位以下の発表：「ジャジャーン！」（ドラムロールはこの前に鳴っている）
+    const c = ac(); if (!c) return; jajan(c.currentTime);
   },
   winner() {
+    // 優勝：ファンファーレ → 優勝者の曲
     const c = ac(); if (!c) return; const t = c.currentTime;
-    kick(t); cymbal(t, .35); timp(mid(36), t, .7);
-    const mel = [[67, 0, .14], [67, .16, .14], [67, .32, .14], [72, .48, .7], [76, 1.2, .2], [74, 1.42, .2], [76, 1.64, .2], [79, 1.86, 1.4]];
-    mel.forEach(([m, d, l]) => { horn(mid(m), t + d, l + .1, { vol: .075, vib: l > .5 }); horn(mid(m - 12), t + d, l + .1, { vol: .045 }); });
-    [0, .48, 1.2, 1.86].forEach(d => { kick(t + d); timp(mid(36), t + d, .4); }); cymbal(t + 1.86, .35);
-    chord([60, 64, 67], t + 1.86, 1.8, .045, true);
-    applause(t + .2, 6, 1.2); cheer(t + .2, 3.5, 1);
+    SFX.stopSong(); const bus = AU.bus = c.createGain(); bus.connect(AU.master); AU.song = bus;
+    const fan = [[67, 0, .12], [67, .15, .12], [67, .3, .12], [72, .45, 1.1]];
+    fan.forEach(([m, d, l]) => { horn(mid(m), t + d, l, { vol: .06, vib: l > .5 }); horn(mid(m - 12), t + d, l, { vol: .035 }); });
+    kick(t); kick(t + .45); cymbal(t + .45, .2); timp(mid(36), t + .45, .5); chord([60, 64, 67], t + .45, 1.1, .03, true);
+    applause(t + .4, 5, .45);
+    winnerSong(t + 1.8);
+    AU.bus = null;
+  },
+  stopSong() {
+    const b = AU.song; if (!b || !AU.ctx) return; AU.song = null;
+    const t = AU.ctx.currentTime; b.gain.setValueAtTime(b.gain.value, t); b.gain.linearRampToValueAtTime(0, t + .4);
+    setTimeout(() => { try { b.disconnect(); } catch (e) {} }, 600);
   },
 };
 
@@ -536,7 +577,7 @@ const SAMPLE = {
   ],
 };
 const BONENKAI = {
-  title: '2026 忘年会 早押しクイズ大会', mode: 'split', revealFrom: 5,
+  title: '2026 忘年会 早押しクイズ大会', mode: 'rank', revealFrom: 3, teamMode: true,
   questions: [
     { text: '「とりあえず生！」ビールの泡、いちばんおいしいとされる「ビール：泡」の比率は？', choices: ['9：1', '7：3', '5：5', '泡だけでいい'], correct: 1, time: 20, image: '' },
     { text: '12月を「師走」と呼ぶ由来として、よく言われるのはどれ？', choices: ['師（お坊さん）も走るほど忙しいから', '先生が走って逃げ出すから', '幹事が走って店を予約するから', '12月は足が速くなるから'], correct: 0, time: 20, image: '' },
@@ -552,7 +593,7 @@ const BONENKAI = {
 };
 // 準備ほぼなし版：知識問題5問＋会場参加型5問を交互に
 const BONENKAI2 = {
-  title: '2026 忘年会 早押しクイズ大会', mode: 'split', revealFrom: 5,
+  title: '2026 忘年会 早押しクイズ大会', mode: 'rank', revealFrom: 3, teamMode: true,
   questions: [
     { text: '大晦日の「除夜の鐘」、一般的につく回数は？', choices: ['108回', '365回', '1,000回', '住職が疲れるまで'], correct: 0, time: 15, image: '' },
     { text: '日本でいちばん多い名字は？', choices: ['佐藤', '鈴木', '高橋', '田中'], correct: 0, time: 15, image: '' },
@@ -567,12 +608,14 @@ const BONENKAI2 = {
   ],
 };
 const H = { rolling: false, quiz: null, game: null, peer: null, conns: new Map(), view: 'edit', timer: null, sound: true, botTimers: [], net: 'connecting', saveT: null, autoCloseT: null,
-  mcConns: new Map(), mcRelay: new Set(), mcT: null,
+  mcConns: new Map(), mcRelay: new Set(), mcT: null, helloRelay: new Set(),
   seq: Date.now(), rIn: null, rOut: null, rInOk: false, rOutOk: false, relayUsed: false, relayT: null, relayLast: 0 };
 
+const DEFAULT_TEAMS = ['Aチーム', 'Bチーム', 'Cチーム', 'Dチーム', 'Eチーム', 'Fチーム'];
 function normQuiz(r) {
   r = r || {};
-  const q = { title: String(r.title || '早押しクイズ').slice(0, 40), mode: MODES.some(m => m.id === r.mode) ? r.mode : 'speed', revealFrom: clampInt(r.revealFrom, 1, 50, 5), questions: [] };
+  const teams = (Array.isArray(r.teams) ? r.teams : []).map(t => String(t ?? '').trim().slice(0, 16)).filter(Boolean).slice(0, 20);
+  const q = { title: String(r.title || '早押しクイズ').slice(0, 40), mode: MODES.some(m => m.id === r.mode) ? r.mode : 'speed', revealFrom: clampInt(r.revealFrom, 1, 50, 5), teamMode: !!r.teamMode, teams: teams.length ? teams : DEFAULT_TEAMS.slice(), questions: [] };
   const list = Array.isArray(r) ? r : (Array.isArray(r.questions) ? r.questions : []);
   for (const x of list) {
     if (!x || typeof x !== 'object') continue;
@@ -616,7 +659,11 @@ function renderEditor() {
       <label class="fld"><span>クイズのタイトル</span><input data-k="title" value="${esc(q.title)}" maxlength="40"></label>
       <div class="grid2">
         <label class="fld"><span>ルール</span><select data-k="mode">${MODES.map(m => `<option value="${m.id}" ${q.mode === m.id ? 'selected' : ''}>${m.name}</option>`).join('')}</select><em id="modeDesc">${esc(mode.desc)}</em></label>
-        <label class="fld"><span>最終発表で1人ずつ発表する順位</span><input type="number" min="1" max="50" data-k="revealFrom" value="${q.revealFrom}"><em>例：5なら6位以下はまとめて表示、5位→1位は1人ずつ発表</em></label>
+      </div>
+      <label class="cor" style="font-size:15px;color:var(--text);margin-top:4px"><input type="checkbox" data-k="teamMode" ${q.teamMode ? 'checked' : ''}>チーム戦にする（チーム内の合計点 ÷ 人数 の平均点で競う）</label>
+      ${q.teamMode ? `<label class="fld" style="margin-top:8px"><span>チーム名（1行に1チーム）</span><textarea data-k="teams" rows="4">${esc(q.teams.join('\n'))}</textarea><em>参加者はスマホで参加するときに自分のチームを選びます。最終発表はチーム順位で行います。</em></label>` : ''}
+      <div class="grid2">
+        <label class="fld"><span>最終発表で1つずつ発表する順位</span><input type="number" min="1" max="50" data-k="revealFrom" value="${q.revealFrom}"><em>例：5なら6位以下はまとめて表示、5位→1位は1人ずつ発表</em></label>
       </div>
     </section>
     <section>
@@ -708,6 +755,7 @@ document.addEventListener('input', e => {
   if (t.dataset.qi == null) {
     if (k === 'title') q.title = t.value;
     else if (k === 'revealFrom') q.revealFrom = clampInt(t.value, 1, 50, 5);
+    else if (k === 'teams') q.teams = t.value.split('\n').map(x => x.trim().slice(0, 16)).filter(Boolean).slice(0, 20);
     else return;
   } else {
     const qq = q.questions[+t.dataset.qi];
@@ -722,6 +770,7 @@ document.addEventListener('change', e => {
   if (ROOM || H.view !== 'edit') return;
   const t = e.target, k = t.dataset.k; if (!k) return;
   if (k === 'mode') { H.quiz.mode = t.value; saveQuiz(); renderEditor(); }
+  else if (k === 'teamMode') { H.quiz.teamMode = t.checked; saveQuiz(); renderEditor(); }
   else if (k === 'correct') { H.quiz.questions[+t.dataset.qi].correct = +t.value; saveQuiz(); }
   else if (k === 'imgfile' && t.files[0]) { const qi = +t.dataset.qi; readImage(t.files[0], url => { H.quiz.questions[qi].image = url; saveQuiz(); renderEditor(); }); }
   else if (k === 'impfile' && t.files[0]) { t.files[0].text().then(txt => importJSON(txt, false)); }
@@ -765,6 +814,7 @@ function startGame() {
   const bad = H.quiz.questions.findIndex(q => !q.text.trim() || q.choices.some(c => !c.trim()));
   if (!H.quiz.questions.length) return toast('問題が1問もありません');
   if (bad >= 0) return toast(`第${bad + 1}問に空欄があります（問題文・選択肢）`);
+  if (H.quiz.teamMode && H.quiz.teams.length < 2) return toast('チーム名を2つ以上入れてください');
   H.game = { room: genRoom(), phase: 'lobby', qi: -1, players: {}, correct: {}, revealed: [], qStart: 0, deadline: 0, finalPos: 0, mcKey: uid(), quiz: structuredClone(H.quiz) };
   H.view = 'game'; openPeer(); hostRelayStart(); renderHost(); saveGame();
 }
@@ -775,7 +825,7 @@ function resumeGame() {
 }
 function exitGame() {
   if (!confirm('ゲームを終了して編集画面に戻りますか？\n（進行状況は消えます）')) return;
-  clearInterval(H.timer); H.botTimers.forEach(clearTimeout); H.botTimers = []; bgmStop(); H.rolling = false;
+  clearInterval(H.timer); H.botTimers.forEach(clearTimeout); H.botTimers = []; bgmStop(); SFX.stopSong(); H.rolling = false;
   hostRelayStop(); H.relayUsed = false;
   try { H.peer && H.peer.destroy(); } catch (e) {}
   H.peer = null; H.conns.clear(); H.mcConns.clear(); H.mcRelay.clear(); H.game = null; LS.del('mhq-game');
@@ -826,11 +876,18 @@ function onConn(conn) {
 function onGuestMsg(conn, d) {
   const g = H.game; if (!g || !d || typeof d !== 'object') return;
   if (d.t === 'mcjoin' || d.t === 'mc') return onMCMsg(conn, d);
+  if (d.t === 'hello') {
+    const pid = String(d.pid || '').slice(0, 40); if (!pid) return; conn.pid = pid;
+    if (conn.relay) { H.helloRelay.add(pid); relayDirty(); } else if (conn.open) { try { conn.send(infoMsg()); } catch (e) {} }
+    return;
+  }
   if (d.t === 'join') {
     const pid = String(d.pid || '').slice(0, 40); if (!pid) return;
     const name = String(d.name || '').replace(/\s+/g, ' ').trim().slice(0, 16) || 'ゲスト';
     const isNew = !g.players[pid];
     if (isNew) g.players[pid] = { name, answers: {} }; else g.players[pid].name = name;
+    if (g.quiz.teamMode) { const ti = Number.isInteger(d.team) ? d.team : -1; g.players[pid].team = ti >= 0 && ti < g.quiz.teams.length ? ti : (isNew || g.players[pid].team == null ? smallestTeam() : g.players[pid].team); }
+    H.helloRelay.delete(pid);
     conn.pid = pid;
     if (!conn.relay) { const old = H.conns.get(pid); if (old && old !== conn) { try { old.close(); } catch (e) {} } H.conns.set(pid, conn); }
     sendState(pid); saveGameSoon();
@@ -847,35 +904,69 @@ function onGuestMsg(conn, d) {
 
 // ---------- 集計 ----------
 function countCorrect(qi) { const g = H.game, cor = g.correct[qi]; let n = 0; for (const p of Object.values(g.players)) { const a = p.answers[qi]; if (a && a.c === cor) n++; } return n; }
-function playerStats(p, cc) {
+// 早い順ポイント：その問題の正解者を速い順に並べ、10・9・8・7・6点、6位以下は5点
+function rankPoints(qi) {
+  const g = H.game, cor = g.correct[qi], m = new Map();
+  Object.values(g.players).filter(p => { const a = p.answers[qi]; return a && a.c === cor; })
+    .sort((a, b) => a.answers[qi].ms - b.answers[qi].ms).forEach((p, i) => m.set(p, Math.max(5, 10 - i)));
+  return m;
+}
+function playerStats(p, cc, rp) {
   const g = H.game, mode = g.quiz.mode; let score = 0, time = 0, correct = 0, alive = true;
   for (const qi of g.revealed) {
     const a = p.answers[qi], ok = !!a && a.c === g.correct[qi];
     if (mode === 'survival') { if (!alive) continue; if (ok) { correct++; time += a.ms; } else alive = false; }
-    else if (ok) { correct++; time += a.ms; if (mode === 'split') score += Math.round(1000 / Math.max(1, cc ? cc[qi] : countCorrect(qi))); }
+    else if (ok) { correct++; time += a.ms; if (mode === 'split') score += Math.round(1000 / Math.max(1, cc ? cc[qi] : countCorrect(qi))); if (mode === 'rank') score += (rp ? rp[qi] : rankPoints(qi)).get(p) || 0; }
   }
-  if (mode !== 'split') score = correct;
+  if (mode !== 'split' && mode !== 'rank') score = correct;
   return { score, time, correct, alive };
 }
 const isAlive = p => H.game.quiz.mode !== 'survival' || playerStats(p).alive;
 function standings() {
-  const g = H.game, cc = {}; for (const qi of g.revealed) cc[qi] = countCorrect(qi);
-  const arr = Object.entries(g.players).map(([pid, p]) => ({ pid, name: p.name, ...playerStats(p, cc) }));
+  const g = H.game, cc = {}, rp = {}; for (const qi of g.revealed) { cc[qi] = countCorrect(qi); if (g.quiz.mode === 'rank') rp[qi] = rankPoints(qi); }
+  const arr = Object.entries(g.players).map(([pid, p]) => ({ pid, name: p.name, ...playerStats(p, cc, rp) }));
   arr.sort((a, b) => b.score - a.score || a.time - b.time || a.name.localeCompare(b.name, 'ja'));
   arr.forEach((r, i) => r.rank = i + 1);
   return arr;
 }
 function scoreLabel(r) {
   const m = H.game.quiz.mode;
-  if (m === 'split') return `${r.score.toLocaleString()}点（${r.correct}問正解）`;
+  if (m === 'split' || m === 'rank') return `${r.score.toLocaleString()}点（${r.correct}問正解）`;
   if (m === 'survival') return `${r.correct}問クリア${r.alive ? '・最後まで生存' : ''}`;
   return `${r.correct}問正解・${sec(r.time)}`;
+}
+// チーム戦：チーム内の合計点 ÷ チームの人数（平均点）で競う
+function teamStandings(st) {
+  if (st._ts) return st._ts;
+  const g = H.game, agg = (g.quiz.teams || []).map((name, idx) => ({ idx, name, n: 0, sum: 0 }));
+  for (const r of st) { const p = g.players[r.pid], t = p && agg[p.team]; if (t) { t.n++; t.sum += r.score; } }
+  const arr = agg.filter(t => t.n > 0).map(t => Object.assign(t, { avg: t.sum / t.n }));
+  arr.sort((a, b) => b.avg - a.avg || b.sum - a.sum || a.idx - b.idx);
+  arr.forEach((t, i) => t.rank = i + 1);
+  return st._ts = arr;
+}
+const fmtAvg = v => (Math.round(v * 10) / 10).toLocaleString('ja-JP', { maximumFractionDigits: 1 });
+const teamLabel = t => `平均 ${fmtAvg(t.avg)}点（${t.n}人・合計 ${t.sum.toLocaleString()}点）`;
+const ptLabel = r => (H.game.quiz.mode === 'split' || H.game.quiz.mode === 'rank') ? r.score.toLocaleString() + '点' : r.correct + '問';
+// 最終発表の並び（チーム戦ならチーム、そうでなければ個人）
+function finalList(st) {
+  st = st || standings();
+  if (st._fl) return st._fl;
+  return st._fl = H.game.quiz.teamMode
+    ? teamStandings(st).map(t => ({ rank: t.rank, name: t.name, label: teamLabel(t), team: t.idx }))
+    : st.map(r => ({ rank: r.rank, name: r.name, label: scoreLabel(r), pid: r.pid }));
+}
+function smallestTeam() {
+  const g = H.game, cnt = g.quiz.teams.map(() => 0);
+  for (const p of Object.values(g.players)) if (cnt[p.team] != null) cnt[p.team]++;
+  return cnt.indexOf(Math.min(...cnt));
 }
 const voteCounts = () => { const q = curQ(), c = q.choices.map(() => 0); for (const p of Object.values(H.game.players)) { const a = p.answers[H.game.qi]; if (a) c[a.c]++; } return c; };
 const answeredCount = () => Object.values(H.game.players).filter(p => p.answers[H.game.qi]).length;
 const eligibleCount = () => Object.values(H.game.players).filter(isAlive).length;
 
 // ---------- ゲストへ送信 ----------
+const infoMsg = () => ({ t: 'info', title: H.game.quiz.title, teamMode: !!H.game.quiz.teamMode, teams: H.game.quiz.teams, seq: ++H.seq });
 // 全員共通の部分と、1人ずつ違う部分に分ける（中継では共通部分を1回だけ送るため）
 const QPHASES = ['qtext', 'q', 'closed', 'votes', 'answer', 'qrank'];
 function statePublic() {
@@ -893,14 +984,20 @@ function statePersonal(pid, st) {
   const g = H.game, p = g.players[pid], o = { name: p ? p.name : '' };
   const me = st.find(r => r.pid === pid);
   if (me) o.me = { rank: me.rank, score: me.score, alive: me.alive, label: scoreLabel(me) };
+  if (g.quiz.teamMode && p && g.quiz.teams[p.team] != null) {
+    o.tname = g.quiz.teams[p.team];
+    const t = g.revealed.length ? teamStandings(st).find(x => x.idx === p.team) : null;
+    if (t) o.tr = { rank: t.rank, of: teamStandings(st).length, avg: fmtAvg(t.avg) };
+  }
   if (curQ() && QPHASES.includes(g.phase)) {
     const a = p && p.answers[g.qi];
     o.my = { c: a ? a.c : null };
     if (g.phase === 'answer' || g.phase === 'qrank') o.my.ok = !!a && a.c === g.correct[g.qi];
   }
   if (g.phase === 'final' && me) {
-    const R = Math.min(g.quiz.revealFrom, st.length);
-    o.final = { revealed: me.rank > R || g.finalPos <= me.rank, rank: me.rank, total: st.length };
+    const fl = finalList(st), R = Math.min(g.quiz.revealFrom, fl.length);
+    const mine = g.quiz.teamMode ? fl.find(x => x.team === p.team) : fl.find(x => x.pid === pid);
+    if (mine) o.final = { revealed: mine.rank > R || g.finalPos <= mine.rank, rank: mine.rank, total: fl.length, team: g.quiz.teamMode ? mine.name : '', label: mine.label };
   }
   return o;
 }
@@ -942,6 +1039,7 @@ function relayFlush() {
     const c = H.conns.get(pid); if (c && c.open) continue;
     m[pid] = statePersonal(pid, st);
   }
+  if (H.helloRelay.size) { const im = infoMsg(); for (const pid of H.helloRelay) { if (g.players[pid]) H.helloRelay.delete(pid); else m[pid] = im; } }
   if (H.mcRelay.size) { const ms = mcState(); for (const pid of H.mcRelay) { const c = H.mcConns.get(pid); if (!(c && c.open)) m[pid] = ms; } }
   if (!Object.keys(m).length) return;
   H.relayLast = Date.now();
@@ -989,7 +1087,9 @@ function mcState() {
   }
   if (g.phase !== 'final' && qs[g.qi + 1] && g.phase !== 'qtext') s.nextQ = qs[g.qi + 1].text;
   if (['answer', 'qrank', 'final'].includes(g.phase)) {
-    s.top = standings().slice(0, g.phase === 'final' ? 10 : 5).map(r => ({ rank: r.rank, name: r.name, v: g.quiz.mode === 'split' ? r.score.toLocaleString() + '点' : r.correct + '問' }));
+    const st = standings();
+    s.top = st.slice(0, g.phase === 'final' ? 10 : 5).map(r => ({ rank: r.rank, name: r.name, v: ptLabel(r) }));
+    if (g.quiz.teamMode) s.teams = teamStandings(st).map(t => ({ rank: t.rank, name: t.name, v: '平均 ' + fmtAvg(t.avg) + '点' }));
   }
   return s;
 }
@@ -1069,12 +1169,12 @@ function next() {
     case 'answer': g.phase = 'qrank'; SFX.jingle(); break;
     case 'qrank':
       if (g.qi + 1 < qs.length) openQuestion(g.qi + 1);
-      else { g.phase = 'final'; g.finalPos = Math.min(g.quiz.revealFrom, Object.keys(g.players).length) + 1; SFX.finalIntro(); }
+      else { g.phase = 'final'; g.finalPos = Math.min(g.quiz.revealFrom, finalList().length) + 1; SFX.finalIntro(); }
       break;
     case 'final': {
       // ドラムロールで溜めてから発表
       if (g.finalPos <= 1 || H.rolling) return;
-      const isWin = g.finalPos - 1 === 1, dur = isWin ? 2.8 : 1.7;
+      const isWin = g.finalPos - 1 === 1, dur = isWin ? 4.5 : 2.2; // 1位だけ長めのドラムロール
       H.rolling = true; renderHost(); SFX.roll(dur);
       setTimeout(() => {
         H.rolling = false; if (!H.game || H.game !== g) return;
@@ -1096,14 +1196,14 @@ function nextLabel() {
     case 'votes': return curQ().correct === -1 && g.correct[g.qi] >= 0 ? '正解発表 ✓' : '正解発表';
     case 'answer': return '正解者ランキング';
     case 'qrank': return g.qi + 1 < g.quiz.questions.length ? '次の問題へ' : '最終結果発表へ';
-    case 'final': { const R = Math.min(g.quiz.revealFrom, Object.keys(g.players).length); return g.finalPos > R ? `${R}位から発表` : (g.finalPos > 1 ? `${g.finalPos - 1}位を発表` : 'おしまい'); }
+    case 'final': { const R = Math.min(g.quiz.revealFrom, finalList().length); return g.finalPos > R ? `${R}位から発表` : (g.finalPos > 1 ? `${g.finalPos - 1}位を発表` : 'おしまい'); }
   }
 }
 
 // ---------- テスト用ダミー ----------
 function addBots(n) {
   const names = ['たろう', 'はなこ', 'けんじ', 'ゆき', 'そうた', 'みく', 'だいき', 'あやね', 'しょう', 'りな', 'こうへい', 'まい'];
-  for (let i = 0; i < n; i++) { const pid = 'bot-' + uid(); H.game.players[pid] = { name: '[テスト]' + names[Math.floor(Math.random() * names.length)] + (Math.floor(Math.random() * 90) + 10), answers: {}, bot: true }; }
+  for (let i = 0; i < n; i++) { const pid = 'bot-' + uid(); H.game.players[pid] = { name: '[テスト]' + names[Math.floor(Math.random() * names.length)] + (Math.floor(Math.random() * 90) + 10), answers: {}, bot: true }; if (H.game.quiz.teamMode) H.game.players[pid].team = smallestTeam(); }
   renderHost(); saveGame();
 }
 function scheduleBots() {
@@ -1131,7 +1231,9 @@ function refreshCounts() {
 function renderLobbyChips() {
   const box = document.getElementById('chips'); if (!box) return;
   const ps = Object.values(H.game.players);
-  box.innerHTML = ps.map(p => `<span class="chip">${esc(p.name)}</span>`).join('');
+  const tm = H.game.quiz.teamMode;
+  box.innerHTML = tm ? H.game.quiz.teams.map((t, i) => { const mem = ps.filter(p => p.team === i); return `<div class="tgrp"><b>${esc(t)}<small>${mem.length}人</small></b>${mem.map(p => `<span class="chip">${esc(p.name)}</span>`).join('')}</div>`; }).join('')
+    : ps.map(p => `<span class="chip">${esc(p.name)}</span>`).join('');
   const c = document.getElementById('lcnt'); if (c) c.textContent = ps.length;
   const pc = document.getElementById('pc'); if (pc) pc.textContent = ps.length;
 }
@@ -1232,17 +1334,22 @@ function viewQRank() {
   const st = standings(), top = st.slice(0, 5), alive = st.filter(r => r.alive).length;
   return `<div class="qrank">
     <div class="panel"><h3>⚡ 第${g.qi + 1}問 正解者（速い順）</h3>
-      <div class="sub">正解 ${list.length}人 / 回答 ${ans.length}人${mode === 'split' && list.length ? `　→ 1人 ${Math.round(1000 / list.length).toLocaleString()}点` : ''}</div>
-      ${list.length ? `<ol class="rl">${list.slice(0, 10).map((p, i) => `<li class="${i === 0 ? 'r1' : ''}" style="animation-delay:${(9 - Math.min(i, 9)) * .12}s"><span class="no">${i + 1}</span><span class="nm">${esc(p.name)}</span><span class="v">${sec(p.answers[g.qi].ms)}</span></li>`).join('')}</ol>` : `<div class="empty">正解者はいませんでした…！</div>`}
+      <div class="sub">正解 ${list.length}人 / 回答 ${ans.length}人${mode === 'split' && list.length ? `　→ 1人 ${Math.round(1000 / list.length).toLocaleString()}点` : ''}${mode === 'rank' ? '　（速い順に 10・9・8・7・6点、6位以下5点）' : ''}</div>
+      ${list.length ? `<ol class="rl">${list.slice(0, 10).map((p, i) => `<li class="${i === 0 ? 'r1' : ''}" style="animation-delay:${(9 - Math.min(i, 9)) * .12}s"><span class="no">${i + 1}</span><span class="nm">${esc(p.name)}</span><span class="v">${sec(p.answers[g.qi].ms)}${mode === 'rank' ? ` <b class="pt">+${Math.max(5, 10 - i)}点</b>` : ''}</span></li>`).join('')}</ol>` : `<div class="empty">正解者はいませんでした…！</div>`}
     </div>
-    <div class="panel"><h3>🏆 現在の総合順位</h3>
+    ${g.quiz.teamMode ? viewTeamPanel(st) : `<div class="panel"><h3>🏆 現在の総合順位</h3>
       ${mode === 'survival' ? `<div class="sub">生き残り ${alive}人 / ${st.length}人</div>` : ''}
-      ${top.length ? `<ol class="rl">${top.map(r => `<li class="${r.rank === 1 ? 'r1' : ''}"><span class="no">${r.rank}</span><span class="nm">${esc(r.name)}</span><span class="v">${mode === 'split' ? r.score.toLocaleString() + '点' : r.correct + '問'}</span></li>`).join('')}</ol>` : `<div class="empty">参加者がいません</div>`}
-    </div>
+      ${top.length ? `<ol class="rl">${top.map(r => `<li class="${r.rank === 1 ? 'r1' : ''}"><span class="no">${r.rank}</span><span class="nm">${esc(r.name)}</span><span class="v">${ptLabel(r)}</span></li>`).join('')}</ol>` : `<div class="empty">参加者がいません</div>`}
+    </div>`}
   </div>`;
 }
+function viewTeamPanel(st) {
+  const ts = teamStandings(st);
+  return `<div class="panel"><h3>🏆 チーム順位</h3><div class="sub">チーム内の合計点 ÷ 人数（平均点）</div>
+    ${ts.length ? `<ol class="rl">${ts.map(t => `<li class="${t.rank === 1 ? 'r1' : ''}"><span class="no">${t.rank}</span><span class="nm">${esc(t.name)}</span><span class="v">${fmtAvg(t.avg)}点</span></li>`).join('')}</ol>` : '<div class="empty">参加者がいません</div>'}</div>`;
+}
 function viewFinal() {
-  const g = H.game, st = standings();
+  const g = H.game, st = finalList(), unit = g.quiz.teamMode ? 'チーム' : '名';
   if (!st.length) return `<div class="final"><div class="bigmsg">参加者がいませんでした</div></div>`;
   const R = Math.min(g.quiz.revealFrom, st.length), fp = g.finalPos;
   if (H.rolling) {
@@ -1252,13 +1359,13 @@ function viewFinal() {
   }
   if (fp > R) {
     const lower = st.slice(R);
-    return `<div class="final"><h2 class="ft">🎊 最終結果発表 🎊</h2>
+    return `<div class="final"><h2 class="ft">🎊 ${g.quiz.teamMode ? 'チーム' : ''}最終結果発表 🎊</h2>
       ${lower.length ? `<div class="lowlist">${lower.map((r, i) => `<div class="lr" style="animation-delay:${Math.min(i, 40) * .04}s"><b>${r.rank}位</b><span>${esc(r.name)}</span></div>`).join('')}</div>` : ''}
-      <div class="bigmsg">いよいよ、上位${R}名の発表です！</div></div>`;
+      <div class="bigmsg">いよいよ、上位${R}${unit}の発表です！</div></div>`;
   }
   const cur = st[fp - 1], above = st.slice(fp, R);
   return `<div class="final">
-    <div class="spot ${fp <= 3 ? 'top' + fp : ''}"><div class="rk">${fp === 1 ? '👑 優勝' : fp + '位'}</div><div class="nm">${esc(cur.name)}</div><div class="sc">${esc(scoreLabel(cur))}</div></div>
+    <div class="spot ${fp <= 3 ? 'top' + fp : ''}"><div class="rk">${fp === 1 ? '👑 優勝' : fp + '位'}</div><div class="nm">${esc(cur.name)}</div><div class="sc">${esc(cur.label)}</div></div>
     ${above.length ? `<div class="revealed">${above.map(r => `<span class="rv"><b>${r.rank}位</b>${esc(r.name)}</span>`).join('')}</div>` : ''}
   </div>`;
 }
@@ -1279,7 +1386,7 @@ function gameAct(act, el) {
     case 'next': next(); break;
     case 'exit': exitGame(); break;
     case 'fs': toggleFS(); break;
-    case 'snd': H.sound = !H.sound; if (!H.sound) bgmStop(); else if (H.game.phase === 'q') bgmStart(); renderHost(); break;
+    case 'snd': H.sound = !H.sound; if (!H.sound) { bgmStop(); SFX.stopSong(); } else if (H.game.phase === 'q') bgmStart(); renderHost(); break;
     case 'mc': showMCModal(); break;
     case 'mccopy': copyText(mcURL()); break;
     case 'mcclose': document.getElementById('mcmodal')?.remove(); break;
@@ -1292,12 +1399,14 @@ function gameAct(act, el) {
 
 // ================= ゲスト（参加者） =================
 const G = { pid: null, name: '', peer: null, conn: null, st: null, cdT: null, deadline: 0, retry: 0, rt: null, pending: null, pendT: null,
-  seq: 0, lastKey: '', p2pOk: false, fbT: null, rCh: null, rOk: false };
+  seq: 0, lastKey: '', p2pOk: false, fbT: null, rCh: null, rOk: false, joined: false, team: -1, info: null, joinSig: '' };
 function guestInit() {
   const pk = (MC ? 'mhq-mcpid-' : 'mhq-pid-') + ROOM;
   G.pid = LS.get(pk, null) || (MC ? 'mc-' : '') + uid(); LS.set(pk, G.pid);
   G.name = MC ? '司会者' : LS.get('mhq-name', '');
-  if (MC || (LS.get('mhq-joined-' + ROOM, false) && G.name)) connectGuest(); else renderJoin();
+  G.joined = !MC && !!(LS.get('mhq-joined-' + ROOM, false) && G.name); G.team = LS.get('mhq-team-' + ROOM, -1);
+  if (!MC && !G.joined) renderJoin();
+  connectGuest();
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible' && (MC || (G.name && LS.get('mhq-joined-' + ROOM, false))) && !(G.conn && G.conn.open)) { G.retry = 0; scheduleRedial(true, 100); }
   });
@@ -1305,28 +1414,39 @@ function guestInit() {
     e.preventDefault();
     const v = document.getElementById('nm').value.replace(/\s+/g, ' ').trim().slice(0, 16);
     if (!v) { toast('ニックネームを入力してください'); return; }
-    G.name = v; LS.set('mhq-name', v); LS.set('mhq-joined-' + ROOM, true);
-    if ((G.conn && G.conn.open) || G.rOk) { sendJoin(); renderGuest(); } else connectGuest();
+    if (G.info && G.info.teamMode && !(G.team >= 0 && G.team < G.info.teams.length)) { toast('チームを選んでください'); return; }
+    G.name = v; G.joined = true; LS.set('mhq-name', v); LS.set('mhq-joined-' + ROOM, true); LS.set('mhq-team-' + ROOM, G.team);
+    if (!G.st) guestMsg('参加しています…');
+    if ((G.conn && G.conn.open) || G.rOk) { sendJoin(); G.lastKey = ''; if (G.st) renderGuest(); } else connectGuest();
   });
 }
-function renderJoin() {
+function renderJoin(update) {
+  const inf = G.info, tm = !!(inf && inf.teamMode), sig = inf ? JSON.stringify([tm, inf.teams]) : '';
+  const cur = document.getElementById('nm');
+  if (update && cur && sig === G.joinSig) return; // チーム一覧が変わっていなければ描き直さない
+  G.joinSig = sig;
+  const nameVal = cur ? cur.value : G.name, focus = cur && document.activeElement === cur;
   app.innerHTML = `<div class="guest"><form class="gform">
     <h1>🎉 クイズに参加</h1>
     <p class="muted" style="text-align:center;margin:0">スクリーンに表示される名前です</p>
-    <input id="nm" maxlength="16" placeholder="ニックネーム" value="${esc(G.name)}" autocomplete="nickname">
+    <input id="nm" maxlength="16" placeholder="ニックネーム" value="${esc(nameVal)}" autocomplete="nickname">
+    ${tm ? `<p class="muted" style="margin:6px 0 0">あなたのチームを選んでください</p><div class="tsel">${inf.teams.map((t, i) => `<button type="button" class="tbtn ${G.team === i ? 'on' : ''}" data-act="team" data-ti="${i}">${esc(t)}</button>`).join('')}</div>` : ''}
+    ${inf ? '' : '<p class="muted" id="jstat" style="text-align:center;font-size:13px;margin:0">会場に接続しています…</p>'}`;
+  const n2 = document.getElementById('nm'); if (focus) n2.focus();
+  app.querySelector('.gform').insertAdjacentHTML('beforeend', `
     <button class="btn primary" type="submit">参加する</button>
-    <p class="muted" style="text-align:center;font-size:13px">ルーム ${esc(ROOM)}</p>
-  </form></div>`;
+    <p class="muted" style="text-align:center;font-size:13px">ルーム ${esc(ROOM)}</p>`);
 }
 function guestMsg(title, sub) {
   app.innerHTML = `<div class="guest"><div class="gcenter"><div class="big">${esc(title)}</div>${sub ? `<p>${esc(sub)}</p>` : ''}</div></div>`;
 }
 function banner(text) {
   if (text && G.rOk && G.st) text = ''; // 中継で届いているなら警告は出さない
+  if (!MC && !G.joined) { const j = document.getElementById('jstat'); if (j) j.textContent = text || '会場に接続しています…'; return; }
   const b = document.getElementById('gbanner'); if (b) { b.textContent = text; b.hidden = !text; } else if (text && !G.st) guestMsg(text);
 }
 function sendJoin() {
-  const m = MC ? { t: 'mcjoin', pid: G.pid, key: MC } : { t: 'join', pid: G.pid, name: G.name };
+  const m = MC ? { t: 'mcjoin', pid: G.pid, key: MC } : G.joined ? { t: 'join', pid: G.pid, name: G.name, team: G.team } : { t: 'hello', pid: G.pid };
   if (G.conn && G.conn.open) { try { G.conn.send(m); } catch (e) {} }
   if (G.rOk) relayPost(ROOM, m);
 }
@@ -1351,7 +1471,7 @@ function guestRelayStart() {
     });
 }
 function connectGuest() {
-  if (!G.st) guestMsg('接続しています…');
+  if (!G.st && (MC || G.joined)) guestMsg('接続しています…');
   if (!HAS_PEER) { guestRelayStart(); return; }
   armFallback(G.st ? 4000 : 6000);
   if (G.peer && !G.peer.destroyed) { if (G.peer.open) dial(); return; }
@@ -1384,6 +1504,7 @@ function scheduleRedial(full, delay) {
   }, delay ?? Math.min(8000, 1500 * (++G.retry)));
 }
 function onHostMsg(d) {
+  if (d && d.t === 'info') { G.info = d; if (!G.joined && !MC) renderJoin(true); return; }
   if (d && d.t === 'mcdeny') { G.denied = true; guestMsg('この司会者用QRは使えなくなりました', '会場のPCの「📱 司会者用」から、新しいQRコードを読み取ってください'); return; }
   if (!d || d.t !== (MC ? 'mc' : 'state')) return;
   if (d.seq != null) { if (d.seq < G.seq) return; G.seq = d.seq; } // 古い知らせは無視
@@ -1403,9 +1524,9 @@ function renderGuest() {
   const me = s.me || {}, mode = s.mode;
   let body = '';
   if (s.phase === 'lobby') {
-    body = `<div class="gcenter"><div class="big">✅ 参加しました</div><div class="nm">${esc(G.name)} さん</div>
+    body = `<div class="gcenter"><div class="big">✅ 参加しました</div><div class="nm">${esc(G.name)} さん</div>${s.tname ? `<p class="tname">${esc(s.tname)}</p>` : ''}
       <p>クイズが始まるまで、この画面のままお待ちください</p><p>現在 ${s.n}人 が参加中</p>
-      <button class="link" data-act="rename">名前を変更する</button></div>`;
+      <button class="link" data-act="rename">名前${s.tname ? '・チーム' : ''}を変更する</button></div>`;
   } else if (s.phase === 'qtext') {
     body = `<div class="gq">${esc(s.q.text)}</div><div class="gcenter"><div class="big">👀 スクリーンに注目！</div><p>まもなく選択肢が表示されます</p></div>`;
   } else if (s.phase === 'q') {
@@ -1426,17 +1547,19 @@ function renderGuest() {
       <p>正解：${s.correct >= 0 ? (s.correct + 1) + '. ' + esc(s.q.choices[s.correct]) : '—'}</p>
       ${mode === 'survival' ? `<p style="font-size:18px;color:var(--text)">${me.alive ? '🔥 生き残り中！' : '💀 脱落'}</p>` : ''}
       ${me.rank ? `<p style="font-size:18px;color:var(--text)">現在 <b style="color:var(--gold);font-size:26px">${me.rank}位</b> / ${s.n}人</p><p>${esc(me.label)}</p>` : ''}
+      ${s.tr ? `<p class="tline">${esc(s.tname)}：<b>${s.tr.rank}位</b> / ${s.tr.of}チーム（平均 ${esc(s.tr.avg)}点）</p>` : ''}
     </div>`;
   } else if (s.phase === 'final') {
     const f = s.final;
     body = f && f.revealed
-      ? `<div class="gcenter"><div class="big">最終結果</div><div class="myrank">${f.rank === 1 ? '👑 優勝！' : f.rank + '位'}</div><p>${s.n}人中</p><p>${esc(me.label || '')}</p><p>ご参加ありがとうございました！</p></div>`
+      ? (f.team ? `<div class="gcenter"><div class="big">チーム最終結果</div><p class="tname">${esc(f.team)}</p><div class="myrank">${f.rank === 1 ? '👑 優勝！' : f.rank + '位'}</div><p>${f.total}チーム中</p><p>${esc(f.label)}</p><p>あなたの得点：${esc(me.label || '')}</p><p>ご参加ありがとうございました！</p></div>`
+        : `<div class="gcenter"><div class="big">最終結果</div><div class="myrank">${f.rank === 1 ? '👑 優勝！' : f.rank + '位'}</div><p>${s.n}人中</p><p>${esc(me.label || '')}</p><p>ご参加ありがとうございました！</p></div>`)
       : `<div class="gcenter"><div class="big">🥁 結果発表中…</div><p>スクリーンに注目！</p></div>`;
   }
   app.innerHTML = `<div class="guest">
     <div class="ghead"><b>${esc(s.title)}</b>${s.qi >= 0 && s.phase !== 'final' ? `<span>第${s.qi + 1}問 / ${s.total}</span>` : ''}</div>
     <div id="gbanner" class="gbanner" hidden></div>${body}
-    <div class="gfoot">${esc(G.name)}</div></div>`;
+    <div class="gfoot">${esc(G.name)}${s.tname ? '（' + esc(s.tname) + '）' : ''}</div></div>`;
   clearInterval(G.cdT);
   if (s.phase === 'q' && document.getElementById('gcd')) {
     const upd = () => { const r = Math.max(0, Math.ceil((G.deadline - performance.now()) / 1000)); const el = document.getElementById('gcd'); if (!el) return clearInterval(G.cdT); el.textContent = r; document.getElementById('gcdw').classList.toggle('urgent', r <= 5); };
@@ -1445,11 +1568,12 @@ function renderGuest() {
 }
 function guestAct(act, el) {
   if (act.startsWith('mc')) return mcAct(act, el);
+  if (act === 'team') { G.team = +el.dataset.ti; document.querySelectorAll('.tbtn').forEach((b, i) => b.classList.toggle('on', i === G.team)); return; }
   if (act === 'ans') {
     const s = G.st; if (!s || s.phase !== 'q' || s.my.c != null || G.pending) return;
     G.pending = { t: 'answer', qi: s.qi, c: +el.dataset.ci, pid: G.pid }; navigator.vibrate?.(30);
     pushPending(); renderGuest();
-  } else if (act === 'rename') renderJoin();
+  } else if (act === 'rename') { G.joinSig = ''; renderJoin(); }
 }
 // 回答を送る（受け付けの返事が来るまで3秒ごとに送り直す）
 function pushPending() {
@@ -1465,7 +1589,7 @@ const MC_PH = { lobby: '参加受付中', qtext: '問題文を表示中', q: '�
 function renderMC() {
   const s = G.st; if (!s) return;
   // 票数・回答数だけが変わったときは数字だけ書き換える（描き直すとタップが取りこぼされるため）
-  const sk = JSON.stringify([s.phase, s.qi, s.canPick, s.cor, s.label, s.disabled, G.mcBusy, s.sound, s.top, s.nextQ, s.n, s.title]);
+  const sk = JSON.stringify([s.phase, s.qi, s.canPick, s.cor, s.label, s.disabled, G.mcBusy, s.sound, s.top, s.teams, s.nextQ, s.n, s.title]);
   if (sk === G.mcKeyS && document.querySelector('.mc')) {
     const a = document.getElementById('mcans'); if (a && s.q) a.textContent = `回答 ${s.answered} / ${s.elig}人`;
     if (s.votes) document.querySelectorAll('.mcc .vt').forEach((el, i) => { el.textContent = s.votes[i] + '票'; });
@@ -1485,7 +1609,8 @@ function renderMC() {
     if (s.q.correct === -1) body += `<p class="mchint">${s.cor >= 0 ? (s.canPick ? '✓ 正解を設定しました（タップで変更できます）' : '✓ 正解は設定済みです') : (s.canPick ? '👆 正解の選択肢をタップして選んでください（会場の画面には出ません）' : 'この問題の正解は、選択肢を表示したあとにここで選びます')}</p>`;
     else body += `<p class="mchint">正解と票数は、この画面だけに表示されています</p>`;
   }
-  if (s.top) body += `<div class="mcbox"><small>${s.phase === 'final' ? '最終順位（発表用カンペ）' : '現在の順位'}</small>${s.top.map(r => `<div class="mcr"><b>${r.rank}位</b><span>${esc(r.name)}</span><em>${esc(r.v)}</em></div>`).join('') || '<div>参加者がいません</div>'}</div>`;
+  if (s.teams) body += `<div class="mcbox"><small>${s.phase === 'final' ? 'チーム最終順位（発表用カンペ）' : 'チーム順位'}</small>${s.teams.map(r => `<div class="mcr"><b>${r.rank}位</b><span>${esc(r.name)}</span><em>${esc(r.v)}</em></div>`).join('')}</div>`;
+  if (s.top) body += `<div class="mcbox"><small>${s.phase === 'final' ? (s.teams ? '個人順位' : '最終順位（発表用カンペ）') : '個人順位'}</small>${s.top.map(r => `<div class="mcr"><b>${r.rank}位</b><span>${esc(r.name)}</span><em>${esc(r.v)}</em></div>`).join('') || '<div>参加者がいません</div>'}</div>`;
   if (s.nextQ) body += `<div class="mcbox"><small>次の問題</small>${esc(s.nextQ)}</div>`;
   app.innerHTML = `<div class="guest mc">
     <div class="ghead"><b>🎤 司会者用</b><span>${esc(s.title)}${s.qi >= 0 && s.phase !== 'final' ? `　第${s.qi + 1}問 / ${s.total}` : ''}</span></div>
