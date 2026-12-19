@@ -483,7 +483,7 @@ function bgmTick() {
   }
 }
 // ---- 音声ファイル（効果音ラボ）。読み込めなかったときは合成音で代わりに鳴らす ----
-const CLIPS = {}, CLIP_NAMES = ['q1', 'q2', 'q3', 'q4', 'q5', 'q6', 'q7', 'q8', 'q9', 'qlast', 'question', 'correct', 'rank', 'votes'];
+const CLIPS = {}, CLIP_NAMES = ['q1', 'q2', 'q3', 'q4', 'q5', 'q6', 'q7', 'q8', 'q9', 'qlast', 'question', 'correct', 'votes'];
 let clipSrcs = [];
 function loadClips() {
   const C = window.OfflineAudioContext || window.webkitOfflineAudioContext; if (!C) return Promise.resolve();
@@ -561,7 +561,7 @@ const SFX = {
   },
   jingle() {
     const c = ac(); if (!c) return; const t = c.currentTime;
-    if (playClip('rank', t)) return;
+    if (playClip('votes', t, 1.7)) return; // 票数発表と同じ音（クイズ正解2）
     [72, 76, 79, 84].forEach((m, i) => { horn(mid(m), t + i * .08, .12, { vol: .05 }); hat(t + i * .08, .06); });
     kick(t + .34); cymbal(t + .34, .2); chord([72, 76, 79], t + .34, .55, .05);
   },
