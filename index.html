@@ -236,6 +236,9 @@ button.mcc:active{transform:scale(.98)}
 .qrank.solo .rl{flex:1;min-height:0;gap:.8vh 1.6vw;grid-template-rows:repeat(10,minmax(0,1fr))}
 .qrank.solo .rl li{min-width:0;padding:0 1.2vw;line-height:1.2;font-size:min(1.9vw,3.1vh)}
 .qrank.solo .rl.two{grid-template-columns:1fr 1fr;grid-auto-flow:column}
+.qrank.solo .rl.three{grid-template-columns:repeat(3,minmax(0,1fr));grid-auto-flow:column;column-gap:1vw}
+.qrank.solo .rl.three li{font-size:min(1.6vw,3.1vh);padding:0 .8vw}
+.bigmsg.tease{font-size:clamp(32px,5.4vw,110px);line-height:1.6;text-align:center}
 </style>
 </head>
 <body>
@@ -983,6 +986,9 @@ function finalList(st) {
     ? teamStandings(st).map(t => ({ rank: t.rank, name: t.name, label: teamLabel(t), team: t.idx }))
     : st.map(r => ({ rank: r.rank, name: r.name, label: scoreLabel(r), pid: r.pid }));
 }
+// チーム戦の最終発表は、優勝（finalPos 1）のあとに 0＝「ちなみに…」、-1＝個人ランキング と続く
+const finalEnd = () => H.game.quiz.teamMode && finalList().length ? -1 : 1;
+const finalDone = () => H.game.phase === 'final' && H.game.finalPos <= finalEnd();
 function smallestTeam() {
   const g = H.game, cnt = g.quiz.teams.map(() => 0);
   for (const p of Object.values(g.players)) if (cnt[p.team] != null) cnt[p.team]++;
@@ -1023,6 +1029,7 @@ function statePersonal(pid, st) {
     const fl = finalList(st), R = Math.min(g.quiz.revealFrom, fl.length);
     const mine = g.quiz.teamMode ? fl.find(x => x.team === p.team) : fl.find(x => x.pid === pid);
     if (mine) o.final = { revealed: mine.rank > R || g.finalPos <= mine.rank, rank: mine.rank, total: fl.length, team: g.quiz.teamMode ? mine.name : '', label: mine.label };
+    if (g.finalPos < 0) o.solo = { rank: me.rank, total: st.length, label: scoreLabel(me) };
   }
   return o;
 }
@@ -1104,7 +1111,7 @@ function resetMC() {
 function mcState() {
   const g = H.game, q = curQ(), qs = g.quiz.questions;
   const s = { t: 'mc', title: g.quiz.title, phase: g.phase, qi: g.qi, total: qs.length, n: Object.keys(g.players).length, mode: g.quiz.mode,
-    label: nextLabel(), disabled: (g.phase === 'final' && g.finalPos <= 1) || H.rolling, sound: H.sound, at: g.phase + ':' + g.qi + ':' + g.finalPos, canPick: !!canPick() };
+    label: nextLabel(), disabled: finalDone() || H.rolling, sound: H.sound, at: g.phase + ':' + g.qi + ':' + g.finalPos, canPick: !!canPick() };
   if (q && QPHASES.includes(g.phase)) {
     s.q = { text: q.text, choices: q.choices, correct: q.correct };
     s.cor = g.correct[g.qi]; s.votes = voteCounts(); s.answered = answeredCount(); s.elig = eligibleCount();
@@ -1198,7 +1205,10 @@ function next() {
       break;
     case 'final': {
       // ドラムロールで溜めてから発表
-      if (g.finalPos <= 1 || H.rolling) return;
+      if (finalDone() || H.rolling) return;
+      if (g.finalPos <= 1) { // チーム優勝のあと：「ちなみに…」→ 個人ランキング
+        g.finalPos--; SFX.stopSong(); g.finalPos === 0 ? SFX.roll(2.2) : SFX.hit(); break;
+      }
       const isWin = g.finalPos - 1 === 1, dur = isWin ? 4.5 : 2.2; // 1位だけ長めのドラムロール
       H.rolling = true; renderHost(); SFX.roll(dur);
       setTimeout(() => {
@@ -1221,7 +1231,7 @@ function nextLabel() {
     case 'votes': return curQ().correct === -1 && g.correct[g.qi] >= 0 ? '正解発表 ✓' : '正解発表';
     case 'answer': return '正解者ランキング';
     case 'qrank': return g.qi + 1 < g.quiz.questions.length ? '次の問題へ' : '最終結果発表へ';
-    case 'final': { const R = Math.min(g.quiz.revealFrom, finalList().length); return g.finalPos > R ? `${R}位から発表` : (g.finalPos > 1 ? `${g.finalPos - 1}位を発表` : 'おしまい'); }
+    case 'final': { const R = Math.min(g.quiz.revealFrom, finalList().length); return g.finalPos > R ? `${R}位から発表` : (g.finalPos > 1 ? `${g.finalPos - 1}位を発表` : finalDone() ? 'おしまい' : g.finalPos === 1 ? '次へ' : '個人ランキングを表示'); }
   }
 }
 
@@ -1266,7 +1276,7 @@ function renderHost() {
   if (H.view !== 'game') return;
   const g = H.game, total = g.quiz.questions.length;
   const views = { lobby: viewLobby, qtext: viewQText, q: viewQuestion, closed: viewQuestion, votes: viewQuestion, answer: viewQuestion, qrank: viewQRank, final: viewFinal };
-  const done = g.phase === 'final' && g.finalPos <= 1;
+  const done = finalDone();
   app.innerHTML = `<div class="stage">
     <div class="topbar"><span class="brand">${esc(g.quiz.title)}</span>
       ${g.qi >= 0 && g.phase !== 'final' ? `<span class="qno">第${g.qi + 1}問 <small>/ ${total}</small></span>` : ''}
@@ -1282,7 +1292,7 @@ function renderHost() {
       <span class="hint">スペースキーでも進めます</span>
       <button class="next" data-act="next" ${done || H.rolling ? 'disabled' : ''}>${nextLabel()} ▶</button>
     </div>
-  </div>${done ? confettiHTML() : ''}`;
+  </div>${g.phase === 'final' && g.finalPos === 1 ? confettiHTML() : ''}`;
   setNet(H.net); mcDirty();
   if (g.phase === 'lobby') { drawQR(document.getElementById('qr'), Math.min(innerHeight * .46, innerWidth * .32)); renderLobbyChips(); }
 }
@@ -1369,6 +1379,8 @@ function viewFinal() {
   const g = H.game, st = finalList(), unit = g.quiz.teamMode ? 'チーム' : '名';
   if (!st.length) return `<div class="final"><div class="bigmsg">参加者がいませんでした</div></div>`;
   const R = Math.min(g.quiz.revealFrom, st.length), fp = g.finalPos;
+  if (fp === 0) return '<div class="final"><div class="bigmsg tease">ちなみに、<br>個人のランキングは、、、</div></div>';
+  if (fp < 0) return viewSoloRank();
   if (H.rolling) {
     const nx = fp - 1, above = st.slice(nx, R);
     return `<div class="final"><div class="drum">🥁</div><div class="bigmsg">${nx === 1 ? '優勝は……' : nx + '位は……'}</div>
@@ -1385,6 +1397,14 @@ function viewFinal() {
     <div class="spot ${fp <= 3 ? 'top' + fp : ''}"><div class="rk">${fp === 1 ? '👑 優勝' : fp + '位'}</div><div class="nm">${esc(cur.name)}</div><div class="sc">${esc(cur.label)}</div></div>
     ${above.length ? `<div class="revealed">${above.map(r => `<span class="rv"><b>${r.rank}位</b>${esc(r.name)}</span>`).join('')}</div>` : ''}
   </div>`;
+}
+// 個人の総得点ランキング（1列10人、30位まで）
+function viewSoloRank() {
+  const st = standings(), shown = st.slice(0, 30), cols = Math.ceil(shown.length / 10);
+  return `<div class="qrank solo"><div class="panel"><h3>🏅 個人ランキング</h3>
+    <div class="sub">全${H.game.revealed.length}問の総得点（同点のときは、正解した問題の回答が速い人が上位）${st.length > 30 ? '　上位30名' : ''}</div>
+    <ol class="rl ${cols === 3 ? 'three' : cols === 2 ? 'two' : ''}">${shown.map((r, i) => `<li class="${r.rank === 1 ? 'r1' : ''}" style="animation-delay:${((shown.length - 1 - i) * .08).toFixed(2)}s"><span class="no">${r.rank}</span><span class="nm">${esc(r.name)}</span><span class="v"><b class="pt">${ptLabel(r)}</b></span></li>`).join('')}</ol>
+  </div></div>`;
 }
 function confettiHTML() {
   let s = '<div class="confetti">';
@@ -1567,7 +1587,8 @@ function renderGuest() {
     </div>`;
   } else if (s.phase === 'final') {
     const f = s.final;
-    body = f && f.revealed
+    body = s.solo ? `<div class="gcenter"><div class="big">個人ランキング</div><div class="myrank">${s.solo.rank === 1 ? '👑 1位！' : s.solo.rank + '位'}</div><p>${s.solo.total}人中</p><p>${esc(s.solo.label)}</p>${f ? `<p>${esc(f.team)}：${f.rank === 1 ? '優勝' : f.rank + '位'}</p>` : ''}<p>ご参加ありがとうございました！</p></div>`
+      : f && f.revealed
       ? (f.team ? `<div class="gcenter"><div class="big">チーム最終結果</div><p class="tname">${esc(f.team)}</p><div class="myrank">${f.rank === 1 ? '👑 優勝！' : f.rank + '位'}</div><p>${f.total}チーム中</p><p>${esc(f.label)}</p><p>あなたの得点：${esc(me.label || '')}</p><p>ご参加ありがとうございました！</p></div>`
         : `<div class="gcenter"><div class="big">最終結果</div><div class="myrank">${f.rank === 1 ? '👑 優勝！' : f.rank + '位'}</div><p>${s.n}人中</p><p>${esc(me.label || '')}</p><p>ご参加ありがとうございました！</p></div>`)
       : `<div class="gcenter"><div class="big">🥁 結果発表中…</div><p>スクリーンに注目！</p></div>`;
