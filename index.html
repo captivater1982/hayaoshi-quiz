@@ -172,7 +172,7 @@ details summary{cursor:pointer;font-weight:700;margin:6px 0;color:var(--brand2)}
 /* ---------- guest ---------- */
 .guest{max-width:540px;margin:0 auto;min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;padding:0 16px calc(16px + env(safe-area-inset-bottom));background:var(--bg)}
 .ghead{display:flex;justify-content:space-between;gap:8px;font-size:14px;color:#e3f1ff;background:var(--brand);margin:0 -16px 12px;padding:12px 16px}
-.ghead b{color:#fff}
+.ghead b{color:#fff;white-space:nowrap}
 .gbanner{background:#fff4e5;border:1px solid #ffb35c;color:#7a3d00;border-radius:10px;padding:8px 12px;font-size:14px;margin-bottom:10px}
 .gq{font-size:19px;font-weight:800;line-height:1.45;background:#fff;border:1px solid var(--line);border-left:8px solid var(--brand);border-radius:14px;padding:12px 14px;margin-bottom:10px;box-shadow:0 2px 8px rgba(0,60,120,.06)}
 .gcd{text-align:center;color:var(--muted);margin-bottom:10px}
@@ -196,6 +196,33 @@ details summary{cursor:pointer;font-weight:700;margin:6px 0;color:var(--brand2)}
 .gform .btn{justify-content:center;font-size:20px;padding:14px}
 .link{background:none;border:0;color:var(--muted);text-decoration:underline;font-size:14px;margin-top:10px}
 .gfoot{text-align:center;color:var(--muted);font-size:12px;padding-top:12px}
+
+/* ---------- 司会者用スマホ ---------- */
+.mc .mcstat{display:flex;flex-wrap:wrap;gap:6px 12px;align-items:center;font-size:14px;color:var(--muted);margin-bottom:10px}
+.mcph{background:var(--brand);color:#fff;font-weight:800;border-radius:999px;padding:3px 12px}
+.mcstat b{color:var(--ng);font-size:20px}
+.mcch{display:grid;gap:8px;margin-bottom:10px}
+.mcc{display:flex;align-items:center;gap:10px;width:100%;background:#fff;border:2px solid var(--line);border-left:10px solid var(--c);border-radius:12px;padding:10px 12px;font-size:16px;font-weight:800;text-align:left;color:var(--text)}
+button.mcc:active{transform:scale(.98)}
+.mcc .mk{background:var(--c);color:#fff;width:1.7em;height:1.7em}
+.mcc .tx{flex:1}
+.mcc .vt{color:var(--muted);font-size:14px;white-space:nowrap}
+.mcc.cor{border-color:#f5b800;background:#fff8d6}
+.mcc .ok{background:#e0a100;color:#fff;border-radius:6px;padding:2px 8px;font-size:13px;white-space:nowrap}
+.mchint{font-size:13px;color:var(--brand2);background:var(--soft);border-radius:10px;padding:8px 12px;margin:0 0 10px}
+.mcbox{background:#fff;border:1px dashed #9cc4ea;border-radius:12px;padding:10px 12px;margin-bottom:10px;font-size:15px;line-height:1.5}
+.mcbox small{display:block;color:var(--muted);font-size:12px;margin-bottom:4px}
+.mcr{display:flex;gap:8px;padding:2px 0}.mcr b{color:var(--brand);width:3em}.mcr span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.mcr em{font-style:normal;color:var(--muted)}
+.mcsub{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 120px}
+.mcbar{position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:rgba(255,255,255,.96);border-top:1px solid var(--line);z-index:10}
+.mcgo{display:block;width:100%;max-width:508px;margin:0 auto;background:var(--brand);color:#fff;border:0;border-radius:16px;padding:20px;font-size:22px;font-weight:900;box-shadow:0 5px 0 #004c88}
+.mcgo:active{transform:translateY(4px);box-shadow:0 1px 0 #004c88}
+.mcgo:disabled{opacity:.45}
+.mcmask{position:fixed;inset:0;background:#0c2440dd;display:grid;place-items:center;z-index:50}
+.mcmodal{background:#fff;border-radius:20px;padding:20px 24px;max-width:min(680px,94vw);max-height:96vh;overflow:auto;text-align:center}
+.mcmodal h3{margin:0 0 10px;color:var(--brand);font-size:22px}
+.mcmodal .warn{text-align:left}
+.mcmodal .qrbox{display:inline-block;--qs:min(40vh,30vw,340px);border-width:2px}
 </style>
 </head>
 <body>
@@ -206,6 +233,7 @@ details summary{cursor:pointer;font-weight:700;margin:6px 0;color:var(--brand2)}
 const app = document.getElementById('app');
 const params = new URLSearchParams(location.search);
 const ROOM = (params.get('room') || '').replace(/[^0-9a-z]/gi, '').slice(0, 12);
+const MC = (params.get('mc') || '').replace(/[^0-9a-z]/gi, '').slice(0, 24); // 司会者用スマホの合言葉
 const PREFIX = 'minna-hayaoshi-v1-';
 const COLORS = ['#e5484d', '#3e7ef0', '#22a55a', '#e0a100', '#8e4fe0', '#f06a1d'];
 const MODES = [
@@ -539,6 +567,7 @@ const BONENKAI2 = {
   ],
 };
 const H = { rolling: false, quiz: null, game: null, peer: null, conns: new Map(), view: 'edit', timer: null, sound: true, botTimers: [], net: 'connecting', saveT: null, autoCloseT: null,
+  mcConns: new Map(), mcRelay: new Set(), mcT: null,
   seq: Date.now(), rIn: null, rOut: null, rInOk: false, rOutOk: false, relayUsed: false, relayT: null, relayLast: 0 };
 
 function normQuiz(r) {
@@ -736,12 +765,12 @@ function startGame() {
   const bad = H.quiz.questions.findIndex(q => !q.text.trim() || q.choices.some(c => !c.trim()));
   if (!H.quiz.questions.length) return toast('問題が1問もありません');
   if (bad >= 0) return toast(`第${bad + 1}問に空欄があります（問題文・選択肢）`);
-  H.game = { room: genRoom(), phase: 'lobby', qi: -1, players: {}, correct: {}, revealed: [], qStart: 0, deadline: 0, finalPos: 0, quiz: structuredClone(H.quiz) };
+  H.game = { room: genRoom(), phase: 'lobby', qi: -1, players: {}, correct: {}, revealed: [], qStart: 0, deadline: 0, finalPos: 0, mcKey: uid(), quiz: structuredClone(H.quiz) };
   H.view = 'game'; openPeer(); hostRelayStart(); renderHost(); saveGame();
 }
 function resumeGame() {
   const g = LS.get('mhq-game', null); if (!g) return renderEditor();
-  H.game = g; if (g.phase === 'q') g.phase = 'closed';
+  H.game = g; if (g.phase === 'q') g.phase = 'closed'; if (!g.mcKey) g.mcKey = uid();
   H.view = 'game'; openPeer(); hostRelayStart(); renderHost();
 }
 function exitGame() {
@@ -749,7 +778,7 @@ function exitGame() {
   clearInterval(H.timer); H.botTimers.forEach(clearTimeout); H.botTimers = []; bgmStop(); H.rolling = false;
   hostRelayStop(); H.relayUsed = false;
   try { H.peer && H.peer.destroy(); } catch (e) {}
-  H.peer = null; H.conns.clear(); H.game = null; LS.del('mhq-game');
+  H.peer = null; H.conns.clear(); H.mcConns.clear(); H.mcRelay.clear(); H.game = null; LS.del('mhq-game');
   if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
   renderEditor();
 }
@@ -791,11 +820,12 @@ function openPeer(attempt = 0) {
 }
 function onConn(conn) {
   conn.on('data', d => onGuestMsg(conn, d));
-  conn.on('close', () => { if (conn.pid && H.conns.get(conn.pid) === conn) { H.conns.delete(conn.pid); refreshCounts(); } });
+  conn.on('close', () => { if (conn.pid && H.conns.get(conn.pid) === conn) { H.conns.delete(conn.pid); refreshCounts(); } if (conn.pid && H.mcConns.get(conn.pid) === conn) { H.mcConns.delete(conn.pid); mcCountUpdate(); } });
   conn.on('error', () => {});
 }
 function onGuestMsg(conn, d) {
   const g = H.game; if (!g || !d || typeof d !== 'object') return;
+  if (d.t === 'mcjoin' || d.t === 'mc') return onMCMsg(conn, d);
   if (d.t === 'join') {
     const pid = String(d.pid || '').slice(0, 40); if (!pid) return;
     const name = String(d.name || '').replace(/\s+/g, ' ').trim().slice(0, 16) || 'ゲスト';
@@ -876,7 +906,7 @@ function statePersonal(pid, st) {
 }
 function stateFor(pid, st) { return Object.assign(statePublic(), statePersonal(pid, st), { seq: ++H.seq }); }
 function sendState(pid) { const c = H.conns.get(pid); if (c && c.open) { try { c.send(stateFor(pid, standings())); } catch (e) {} } else relayDirty(); }
-function broadcast() { const st = standings(); for (const [pid, c] of H.conns) if (c.open) { try { c.send(stateFor(pid, st)); } catch (e) {} } relayDirty(); }
+function broadcast() { mcDirty(); const st = standings(); for (const [pid, c] of H.conns) if (c.open) { try { c.send(stateFor(pid, st)); } catch (e) {} } relayDirty(); }
 
 // ---------- 中継（幹事側） ----------
 function hostRelayStart() {
@@ -912,9 +942,80 @@ function relayFlush() {
     const c = H.conns.get(pid); if (c && c.open) continue;
     m[pid] = statePersonal(pid, st);
   }
+  if (H.mcRelay.size) { const ms = mcState(); for (const pid of H.mcRelay) { const c = H.mcConns.get(pid); if (!(c && c.open)) m[pid] = ms; } }
   if (!Object.keys(m).length) return;
   H.relayLast = Date.now();
   H.rOut.send({ type: 'broadcast', event: 'h', payload: { seq: ++H.seq, c: statePublic(), m } });
+}
+
+// ---------- 司会者用スマホ（幹事側） ----------
+// 司会者用URLには合言葉（mcKey）が入っていて、それを知っている端末だけが進行を操作できる
+const mcURL = () => joinURL() + '&mc=' + H.game.mcKey;
+const mcCount = () => [...H.mcConns.values()].filter(c => c.open).length + H.mcRelay.size;
+const mcLabel = () => '📱 司会者用' + (mcCount() ? `（${mcCount()}台）` : '');
+function mcCountUpdate() {
+  const b = document.getElementById('mcbtn'); if (b) b.textContent = mcLabel();
+  const c = document.getElementById('mccnt'); if (c) c.textContent = mcCount();
+}
+function onMCMsg(conn, d) {
+  const g = H.game, pid = String(d.pid || conn.pid || '').slice(0, 40); if (!pid) return;
+  if (!g.mcKey || d.key !== g.mcKey) { if (!conn.relay && conn.open) { try { conn.send({ t: 'mcdeny' }); } catch (e) {} } return; }
+  conn.pid = pid; conn.mc = true;
+  const isNew = conn.relay ? !H.mcRelay.has(pid) : H.mcConns.get(pid) !== conn;
+  if (conn.relay) H.mcRelay.add(pid); else H.mcConns.set(pid, conn);
+  if (isNew) { mcCountUpdate(); if (d.t === 'mcjoin') toast('📱 司会者用スマホがつながりました', 2000); }
+  if (d.t === 'mc') {
+    const at = g.phase + ':' + g.qi + ':' + g.finalPos;
+    if (d.cmd === 'next') { if (d.at === at) next(); }  // 二重タップや送り直しで2つ進まないように
+    else if (d.cmd === 'pick') setPick(d.ci | 0);
+    else if (d.cmd === 'snd') gameAct('snd');
+    else if (d.cmd === 'qr') { const q = document.getElementById('qrmodal'); if (q) q.remove(); else showQRModal(); }
+  }
+  mcDirty();
+}
+function resetMC() {
+  H.game.mcKey = uid();
+  for (const c of H.mcConns.values()) { try { c.close(); } catch (e) {} }
+  H.mcConns.clear(); H.mcRelay.clear(); saveGame(); mcCountUpdate();
+}
+function mcState() {
+  const g = H.game, q = curQ(), qs = g.quiz.questions;
+  const s = { t: 'mc', title: g.quiz.title, phase: g.phase, qi: g.qi, total: qs.length, n: Object.keys(g.players).length, mode: g.quiz.mode,
+    label: nextLabel(), disabled: (g.phase === 'final' && g.finalPos <= 1) || H.rolling, sound: H.sound, at: g.phase + ':' + g.qi + ':' + g.finalPos, canPick: !!canPick() };
+  if (q && QPHASES.includes(g.phase)) {
+    s.q = { text: q.text, choices: q.choices, correct: q.correct };
+    s.cor = g.correct[g.qi]; s.votes = voteCounts(); s.answered = answeredCount(); s.elig = eligibleCount();
+    if (g.phase === 'q') s.remain = Math.max(0, g.deadline - Date.now());
+  }
+  if (g.phase !== 'final' && qs[g.qi + 1] && g.phase !== 'qtext') s.nextQ = qs[g.qi + 1].text;
+  if (['answer', 'qrank', 'final'].includes(g.phase)) {
+    s.top = standings().slice(0, g.phase === 'final' ? 10 : 5).map(r => ({ rank: r.rank, name: r.name, v: g.quiz.mode === 'split' ? r.score.toLocaleString() + '点' : r.correct + '問' }));
+  }
+  return s;
+}
+function mcDirty() { if (!H.game || H.mcT || !mcCount()) return; H.mcT = setTimeout(mcFlush, 200); }
+function mcFlush() {
+  H.mcT = null; if (!H.game) return;
+  const s = mcState();
+  for (const c of H.mcConns.values()) if (c.open) { try { c.send(Object.assign({}, s, { seq: ++H.seq })); } catch (e) {} }
+  if (H.mcRelay.size) relayDirty();
+}
+function showMCModal() {
+  document.getElementById('mcmodal')?.remove();
+  const url = mcURL(), m = document.createElement('div'); m.id = 'mcmodal'; m.className = 'mcmask';
+  m.innerHTML = `<div class="mcmodal"><h3>📱 司会者用スマホをつなぐ</h3>
+    <p class="warn">⚠ このQRコードを読んだ人は、クイズの進行を操作できます。<b>プロジェクターに映っていないときに</b>読み取ってください（全画面を解除する、プロジェクターの映像を一時的に消す など）。URLをコピーしてLINEなどで自分のスマホに送ってもOKです。</p>
+    <div class="qrbox"><div id="qr3"></div></div>
+    <p class="muted">つながっている司会者スマホ：<b id="mccnt">${mcCount()}</b>台</p>
+    <div class="row" style="justify-content:center">
+      <button class="btn sm" data-act="mccopy">URLをコピー</button>
+      <a class="btn sm" href="${esc(url)}" target="_blank" rel="noopener">このPCで開いてみる</a>
+      <button class="btn sm" data-act="mcreset">QRを作り直す</button>
+      <button class="btn primary sm" data-act="mcclose">閉じる</button>
+    </div></div>`;
+  m.onclick = e => { if (e.target === m) m.remove(); };
+  document.body.appendChild(m);
+  drawQR(document.getElementById('qr3'), Math.min(innerHeight * .4, innerWidth * .3, 340), url);
 }
 
 // ---------- 進行 ----------
@@ -1021,6 +1122,7 @@ function scheduleBots() {
 // ---------- 幹事画面の描画 ----------
 function refreshCounts() {
   if (H.view !== 'game') return;
+  mcDirty();
   const pc = document.getElementById('pc'); if (pc) pc.textContent = Object.keys(H.game.players).length;
   const a = document.getElementById('ans'); if (a) a.textContent = answeredCount();
   const e = document.getElementById('elig'); if (e) e.textContent = eligibleCount();
@@ -1049,11 +1151,12 @@ function renderHost() {
       <button class="btn sm" data-act="fs">⛶ 全画面</button>
       <button class="btn sm" data-act="snd">${H.sound ? '🔊 音あり' : '🔇 音なし'}</button>
       ${g.phase !== 'lobby' ? `<button class="btn sm" data-act="qr">QRを表示</button>` : ''}
+      <button class="btn sm" data-act="mc" id="mcbtn">${mcLabel()}</button>
       <span class="hint">スペースキーでも進めます</span>
       <button class="next" data-act="next" ${done || H.rolling ? 'disabled' : ''}>${nextLabel()} ▶</button>
     </div>
   </div>${done ? confettiHTML() : ''}`;
-  setNet(H.net);
+  setNet(H.net); mcDirty();
   if (g.phase === 'lobby') { drawQR(document.getElementById('qr'), Math.min(innerHeight * .46, innerWidth * .32)); renderLobbyChips(); }
 }
 // 「当日決める」問題の正解は、キーボードの数字キーで選ぶ（会場の画面には何も出さない）
@@ -1062,12 +1165,12 @@ function setPick(ci) {
   if (!canPick() || ci < 0 || ci >= curQ().choices.length) return;
   H.game.correct[H.game.qi] = ci;
   const b = document.querySelector('.next'); if (b) b.textContent = nextLabel() + ' ▶';
-  saveGame();
+  saveGame(); mcDirty();
 }
-function drawQR(el, size) {
+function drawQR(el, size, text) {
   if (!el || typeof QRCode === 'undefined') return;
   el.innerHTML = '';
-  new QRCode(el, { text: joinURL(), width: Math.round(size * 2), height: Math.round(size * 2), correctLevel: QRCode.CorrectLevel.M });
+  new QRCode(el, { text: text || joinURL(), width: Math.round(size * 2), height: Math.round(size * 2), correctLevel: QRCode.CorrectLevel.M });
 }
 function viewLobby() {
   const g = H.game, url = joinURL();
@@ -1083,6 +1186,7 @@ function viewLobby() {
         <button class="btn sm" data-act="copyUrl">参加URLをコピー</button>
         <a class="btn sm" href="${esc(url)}" target="_blank" rel="noopener">このPCで参加画面を開く</a>
         <button class="btn sm" data-act="bots">テスト用ダミーを5人追加</button>
+        <button class="btn sm" data-act="mc">📱 司会者用スマホをつなぐ</button>
       </div>
     </div>
   </div>`;
@@ -1164,7 +1268,7 @@ function confettiHTML() {
   return s + '</div>';
 }
 function showQRModal() {
-  const m = document.createElement('div');
+  const m = document.createElement('div'); m.id = 'qrmodal';
   m.style.cssText = 'position:fixed;inset:0;background:#000c;display:grid;place-items:center;z-index:50;cursor:pointer';
   m.innerHTML = `<div class="qrbox lg"><div id="qr2"></div><div class="code">ルーム番号 ${esc(H.game.room)}（クリックで閉じる）</div><div class="url">${esc(joinURL().replace(/^https:\/\//, ''))}</div></div>`;
   m.onclick = () => m.remove(); document.body.appendChild(m);
@@ -1176,6 +1280,10 @@ function gameAct(act, el) {
     case 'exit': exitGame(); break;
     case 'fs': toggleFS(); break;
     case 'snd': H.sound = !H.sound; if (!H.sound) bgmStop(); else if (H.game.phase === 'q') bgmStart(); renderHost(); break;
+    case 'mc': showMCModal(); break;
+    case 'mccopy': copyText(mcURL()); break;
+    case 'mcclose': document.getElementById('mcmodal')?.remove(); break;
+    case 'mcreset': if (!confirm('司会者用QRを作り直しますか？\n今つながっている司会者スマホは切断されます。')) return; resetMC(); showMCModal(); break;
     case 'qr': showQRModal(); break;
     case 'copyUrl': copyText(joinURL()); break;
     case 'bots': addBots(5); break;
@@ -1186,11 +1294,12 @@ function gameAct(act, el) {
 const G = { pid: null, name: '', peer: null, conn: null, st: null, cdT: null, deadline: 0, retry: 0, rt: null, pending: null, pendT: null,
   seq: 0, lastKey: '', p2pOk: false, fbT: null, rCh: null, rOk: false };
 function guestInit() {
-  G.pid = LS.get('mhq-pid-' + ROOM, null) || uid(); LS.set('mhq-pid-' + ROOM, G.pid);
-  G.name = LS.get('mhq-name', '');
-  if (LS.get('mhq-joined-' + ROOM, false) && G.name) connectGuest(); else renderJoin();
+  const pk = (MC ? 'mhq-mcpid-' : 'mhq-pid-') + ROOM;
+  G.pid = LS.get(pk, null) || (MC ? 'mc-' : '') + uid(); LS.set(pk, G.pid);
+  G.name = MC ? '司会者' : LS.get('mhq-name', '');
+  if (MC || (LS.get('mhq-joined-' + ROOM, false) && G.name)) connectGuest(); else renderJoin();
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible' && G.name && LS.get('mhq-joined-' + ROOM, false) && !(G.conn && G.conn.open)) { G.retry = 0; scheduleRedial(true, 100); }
+    if (document.visibilityState === 'visible' && (MC || (G.name && LS.get('mhq-joined-' + ROOM, false))) && !(G.conn && G.conn.open)) { G.retry = 0; scheduleRedial(true, 100); }
   });
   document.addEventListener('submit', e => {
     e.preventDefault();
@@ -1217,7 +1326,7 @@ function banner(text) {
   const b = document.getElementById('gbanner'); if (b) { b.textContent = text; b.hidden = !text; } else if (text && !G.st) guestMsg(text);
 }
 function sendJoin() {
-  const m = { t: 'join', pid: G.pid, name: G.name };
+  const m = MC ? { t: 'mcjoin', pid: G.pid, key: MC } : { t: 'join', pid: G.pid, name: G.name };
   if (G.conn && G.conn.open) { try { G.conn.send(m); } catch (e) {} }
   if (G.rOk) relayPost(ROOM, m);
 }
@@ -1258,13 +1367,14 @@ function connectGuest() {
 function dial() {
   if (G.conn) { try { G.conn.close(); } catch (e) {} }
   const conn = G.peer.connect(PREFIX + ROOM, { reliable: true }); G.conn = conn;
-  conn.on('open', () => { if (G.conn !== conn) return; G.retry = 0; conn.send({ t: 'join', pid: G.pid, name: G.name }); if (G.pending) conn.send(G.pending); });
+  conn.on('open', () => { if (G.conn !== conn) return; G.retry = 0; sendJoin(); if (G.pending) conn.send(G.pending); });
   conn.on('data', d => { if (G.conn === conn) { G.p2pOk = true; onHostMsg(d); } });
   conn.on('close', () => { if (G.conn === conn) { G.p2pOk = false; banner('接続が切れました。再接続しています…'); scheduleRedial(false); } });
   conn.on('error', () => {});
 }
 function scheduleRedial(full, delay) {
   clearTimeout(G.rt);
+  if (G.denied) return;
   armFallback(4000);
   if (G.rOk && G.st) return; // 中継で動いているので直接通信の再接続はしない
   G.rt = setTimeout(() => {
@@ -1274,18 +1384,21 @@ function scheduleRedial(full, delay) {
   }, delay ?? Math.min(8000, 1500 * (++G.retry)));
 }
 function onHostMsg(d) {
-  if (!d || d.t !== 'state') return;
+  if (d && d.t === 'mcdeny') { G.denied = true; guestMsg('この司会者用QRは使えなくなりました', '会場のPCの「📱 司会者用」から、新しいQRコードを読み取ってください'); return; }
+  if (!d || d.t !== (MC ? 'mc' : 'state')) return;
   if (d.seq != null) { if (d.seq < G.seq) return; G.seq = d.seq; } // 古い知らせは無視
   clearTimeout(G.fbT);
   const key = JSON.stringify(Object.assign({}, d, { seq: 0, remain: 0 }));
   if (key === G.lastKey) return; // 中身が同じなら描き直さない
   G.lastKey = key;
   const prev = G.st; G.st = d;
+  if (MC) { G.mcBusy = false; clearTimeout(G.mcBT); }
   if (d.phase === 'q') { G.deadline = performance.now() + (d.remain || 0); if (!prev || prev.qi !== d.qi || prev.phase !== 'q') navigator.vibrate?.(60); }
   if ((d.my && d.my.c != null) || (G.pending && (d.phase !== 'q' || d.qi !== G.pending.qi))) G.pending = null;
   renderGuest();
 }
 function renderGuest() {
+  if (MC) return renderMC();
   const s = G.st; if (!s) return;
   const me = s.me || {}, mode = s.mode;
   let body = '';
@@ -1331,6 +1444,7 @@ function renderGuest() {
   }
 }
 function guestAct(act, el) {
+  if (act.startsWith('mc')) return mcAct(act, el);
   if (act === 'ans') {
     const s = G.st; if (!s || s.phase !== 'q' || s.my.c != null || G.pending) return;
     G.pending = { t: 'answer', qi: s.qi, c: +el.dataset.ci, pid: G.pid }; navigator.vibrate?.(30);
@@ -1344,6 +1458,62 @@ function pushPending() {
   if (G.conn && G.conn.open) { try { G.conn.send(m); } catch (e) {} }
   if (G.rOk) relayPost(ROOM, m);
   G.pendT = setTimeout(pushPending, 3000);
+}
+
+// ================= 司会者用スマホ画面 =================
+const MC_PH = { lobby: '参加受付中', qtext: '問題文を表示中', q: '回答受付中', closed: '締め切り', votes: '票数を表示中', answer: '正解を発表中', qrank: 'ランキング表示中', final: '最終結果発表中' };
+function renderMC() {
+  const s = G.st; if (!s) return;
+  // 票数・回答数だけが変わったときは数字だけ書き換える（描き直すとタップが取りこぼされるため）
+  const sk = JSON.stringify([s.phase, s.qi, s.canPick, s.cor, s.label, s.disabled, G.mcBusy, s.sound, s.top, s.nextQ, s.n, s.title]);
+  if (sk === G.mcKeyS && document.querySelector('.mc')) {
+    const a = document.getElementById('mcans'); if (a && s.q) a.textContent = `回答 ${s.answered} / ${s.elig}人`;
+    if (s.votes) document.querySelectorAll('.mcc .vt').forEach((el, i) => { el.textContent = s.votes[i] + '票'; });
+    return;
+  }
+  G.mcKeyS = sk;
+  let body = `<div class="mcstat"><span class="mcph">${MC_PH[s.phase] || ''}</span><span>参加 ${s.n}人</span>
+    ${s.q ? `<span id="mcans">回答 ${s.answered} / ${s.elig}人</span>` : ''}${s.phase === 'q' ? `<span>残り <b id="mccd">–</b> 秒</span>` : ''}</div>`;
+  if (s.q) {
+    const tag = s.canPick ? 'button' : 'div';
+    body += `<div class="gq">${esc(s.q.text)}</div><div class="mcch">${s.q.choices.map((c, i) => {
+      const cor = s.cor === i;
+      return `<${tag} class="mcc ${cor ? 'cor' : ''}" style="--c:${COLORS[i]}" ${s.canPick ? `data-act="mcpick" data-ci="${i}"` : ''}>
+        <span class="mk">${i + 1}</span><span class="tx">${esc(c)}</span>
+        ${s.votes ? `<span class="vt">${s.votes[i]}票</span>` : ''}${cor ? '<span class="ok">正解</span>' : ''}</${tag}>`;
+    }).join('')}</div>`;
+    if (s.q.correct === -1) body += `<p class="mchint">${s.cor >= 0 ? (s.canPick ? '✓ 正解を設定しました（タップで変更できます）' : '✓ 正解は設定済みです') : (s.canPick ? '👆 正解の選択肢をタップして選んでください（会場の画面には出ません）' : 'この問題の正解は、選択肢を表示したあとにここで選びます')}</p>`;
+    else body += `<p class="mchint">正解と票数は、この画面だけに表示されています</p>`;
+  }
+  if (s.top) body += `<div class="mcbox"><small>${s.phase === 'final' ? '最終順位（発表用カンペ）' : '現在の順位'}</small>${s.top.map(r => `<div class="mcr"><b>${r.rank}位</b><span>${esc(r.name)}</span><em>${esc(r.v)}</em></div>`).join('') || '<div>参加者がいません</div>'}</div>`;
+  if (s.nextQ) body += `<div class="mcbox"><small>次の問題</small>${esc(s.nextQ)}</div>`;
+  app.innerHTML = `<div class="guest mc">
+    <div class="ghead"><b>🎤 司会者用</b><span>${esc(s.title)}${s.qi >= 0 && s.phase !== 'final' ? `　第${s.qi + 1}問 / ${s.total}` : ''}</span></div>
+    <div id="gbanner" class="gbanner" hidden></div>${body}
+    <div class="mcsub"><button class="btn sm" data-act="mcsnd">${s.sound ? '🔊 音あり' : '🔇 音なし'}</button><button class="btn sm" data-act="mcqr">参加用QRを会場に表示／閉じる</button></div>
+    <div class="mcbar"><button class="mcgo" data-act="mcnext" ${s.disabled || G.mcBusy ? 'disabled' : ''}>${G.mcBusy ? '送信中…' : esc(s.label) + ' ▶'}</button></div>
+  </div>`;
+  clearInterval(G.cdT);
+  if (s.phase === 'q') {
+    const upd = () => { const el = document.getElementById('mccd'); if (!el) return clearInterval(G.cdT); el.textContent = Math.max(0, Math.ceil((G.deadline - performance.now()) / 1000)); };
+    upd(); G.cdT = setInterval(upd, 200);
+  }
+}
+function sendMC(o) {
+  const m = Object.assign({ t: 'mc', pid: G.pid, key: MC }, o);
+  if (G.conn && G.conn.open) { try { G.conn.send(m); return; } catch (e) {} }
+  if (G.rOk) relayPost(ROOM, m); else toast('会場のPCとつながっていません');
+}
+function mcAct(act, el) {
+  const s = G.st; if (!s) return;
+  if (act === 'mcnext') {
+    if (G.mcBusy || s.disabled) return;
+    G.mcBusy = true; navigator.vibrate?.(30); sendMC({ cmd: 'next', at: s.at }); renderMC();
+    clearTimeout(G.mcBT); G.mcBT = setTimeout(() => { G.mcBusy = false; renderMC(); }, 3000);
+  } else if (act === 'mcpick') {
+    const ci = +el.dataset.ci; s.cor = ci; G.lastKey = ''; sendMC({ cmd: 'pick', ci }); renderMC();
+  } else if (act === 'mcsnd') sendMC({ cmd: 'snd' });
+  else if (act === 'mcqr') sendMC({ cmd: 'qr' });
 }
 
 // ================= 起動 =================
