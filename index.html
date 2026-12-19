@@ -1186,7 +1186,7 @@ function next() {
       // ドラムロールで溜めてから発表
       if (finalDone() || H.rolling) return;
       if (g.finalPos <= 1) { // チーム優勝のあと：「ちなみに…」→ 個人ランキング
-        g.finalPos--; stopClips(); g.finalPos === 0 ? SFX.roll(2.2) : SFX.hit(); break;
+        g.finalPos--; stopClips(); g.finalPos === 0 ? SFX.roll(2.2) : SFX.winner(); break;
       }
       const isWin = g.finalPos <= 3, dur = isWin ? 4.5 : 2.2; // 1位だけ長めのドラムロール
       H.rolling = true; renderHost(); SFX.roll(dur);
