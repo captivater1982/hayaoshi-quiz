@@ -316,7 +316,7 @@ function ac() {
       const c = AU.ctx = new C();
       const comp = c.createDynamicsCompressor(); comp.threshold.value = -14; comp.knee.value = 8; comp.ratio.value = 5; comp.attack.value = .003; comp.release.value = .2;
       const lim = c.createDynamicsCompressor(); lim.threshold.value = -3; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = .001; lim.release.value = .12;
-      AU.master = c.createGain(); AU.master.gain.value = .6; AU.master.connect(comp); comp.connect(lim); lim.connect(c.destination);
+      AU.master = c.createGain(); AU.master.gain.value = .6; AU.master.connect(comp); comp.connect(lim); lim.connect(c.destination); AU.lim = lim;
       AU.rev = c.createConvolver(); AU.rev.buffer = impulse(c, 2.4, 3.2);
       const rg = c.createGain(); rg.gain.value = .25; AU.rev.connect(rg); rg.connect(AU.master);
       AU.noiseBuf = c.createBuffer(1, c.sampleRate * 2, c.sampleRate);
@@ -478,6 +478,24 @@ function bgmTick() {
     AU.nextT += u; AU.step++;
   }
 }
+// ---- 音声ファイル（効果音ラボ）。読み込めなかったときは合成音で代わりに鳴らす ----
+const CLIPS = {}, CLIP_NAMES = ['q1', 'q2', 'q3', 'q4', 'q5', 'q6', 'q7', 'q8', 'q9', 'qlast', 'question', 'correct', 'rank'];
+let clipSrcs = [];
+function loadClips() {
+  const C = window.OfflineAudioContext || window.webkitOfflineAudioContext; if (!C) return Promise.resolve();
+  const oc = new C(1, 1, 44100);
+  return Promise.all(CLIP_NAMES.map(n => fetch('sounds/' + n + '.mp3').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); })
+    .then(b => oc.decodeAudioData(b)).then(b => { CLIPS[n] = b; }).catch(() => {})));
+}
+// 鳴らせたら長さ（秒）、鳴らせなければ 0 を返す
+function playClip(name, t, vol = .8) {
+  const b = CLIPS[name]; if (!b) return 0;
+  const c = AU.ctx, src = c.createBufferSource(), g = c.createGain();
+  src.buffer = b; g.gain.value = vol; src.connect(g); g.connect(AU.lim); src.start(t);
+  clipSrcs.push(src); src.onended = () => { clipSrcs = clipSrcs.filter(x => x !== src); };
+  return b.duration;
+}
+function stopClips() { clipSrcs.forEach(x => { try { x.stop(); } catch (e) {} }); clipSrcs = []; }
 function winnerSong(t0) {
   const b = 60 / 116; // 1拍の長さ
   const mel = [[72, 1], [76, .5], [79, .5], [84, 1.5], [79, .5], [81, 1], [79, .5], [76, .5], [79, 2], [77, 1], [81, .5], [77, .5], [76, 1], [79, 1], [74, 1], [76, .5], [77, .5], [79, 2],
@@ -497,9 +515,11 @@ function winnerSong(t0) {
 }
 const SFX = {
   join() { const c = ac(); if (!c) return; const t = c.currentTime; tone(420, t, .12, { slide: 1150, type: 'triangle', vol: .16, wet: .3 }); tone(1600, t + .05, .1, { vol: .05, wet: .3 }); },
-  question() {
-    // 問題文の表示：「デデン！」
-    const c = ac(); if (!c) return; const t = c.currentTime;
+  question(i, total) {
+    // 「第○問」の声 → 出題音（最後の問題は「最後の問題です」）
+    const c = ac(); if (!c) return; stopClips();
+    const t = c.currentTime + playClip(i === total - 1 ? 'qlast' : 'q' + (i + 1), c.currentTime);
+    if (playClip('question', t)) return;
     [[0, .14], [.2, .9]].forEach(([d, len]) => {
       kick(t + d, .8); timp(mid(38), t + d, .5, len + .3);
       chord([38, 50, 57], t + d, len, .04); horn(mid(62), t + d, len, { vol: .03 });
@@ -530,12 +550,14 @@ const SFX = {
   correct() {
     // 「ピンポーン！」
     const c = ac(); if (!c) return; const t = c.currentTime;
+    if (playClip('correct', t)) return;
     [[1319, 0, .45], [1047, .3, 1.8]].forEach(([f, d, len]) => {
       tone(f, t + d, len, { vol: .22, wet: .3 }); tone(f * 2, t + d, len * .4, { vol: .04, wet: .3 }); tone(f * 3, t + d, .15, { type: 'triangle', vol: .015, wet: .2 });
     });
   },
   jingle() {
     const c = ac(); if (!c) return; const t = c.currentTime;
+    if (playClip('rank', t)) return;
     [72, 76, 79, 84].forEach((m, i) => { horn(mid(m), t + i * .08, .12, { vol: .05 }); hat(t + i * .08, .06); });
     kick(t + .34); cymbal(t + .34, .2); chord([72, 76, 79], t + .34, .55, .05);
   },
@@ -630,6 +652,7 @@ function normQuiz(r) {
 function saveQuiz() { if (!LS.set('mhq-quiz', H.quiz)) toast('ブラウザに保存できませんでした（画像が大きすぎる可能性）。「JSONで書き出し」で保存してください'); }
 
 function hostInit() {
+  loadClips();
   H.quiz = normQuiz(LS.get('mhq-quiz', null) || SAMPLE);
   renderEditor();
   document.addEventListener('keydown', e => {
@@ -825,7 +848,7 @@ function resumeGame() {
 }
 function exitGame() {
   if (!confirm('ゲームを終了して編集画面に戻りますか？\n（進行状況は消えます）')) return;
-  clearInterval(H.timer); H.botTimers.forEach(clearTimeout); H.botTimers = []; bgmStop(); SFX.stopSong(); H.rolling = false;
+  clearInterval(H.timer); H.botTimers.forEach(clearTimeout); H.botTimers = []; bgmStop(); SFX.stopSong(); stopClips(); H.rolling = false;
   hostRelayStop(); H.relayUsed = false;
   try { H.peer && H.peer.destroy(); } catch (e) {}
   H.peer = null; H.conns.clear(); H.mcConns.clear(); H.mcRelay.clear(); H.game = null; LS.del('mhq-game');
@@ -1123,12 +1146,12 @@ function openQuestion(i) {
   // まず問題文だけのページ。次へで選択肢を出し、そこから制限時間スタート
   const g = H.game, q = g.quiz.questions[i];
   g.qi = i; g.phase = 'qtext'; g.correct[i] = q.correct;
-  SFX.question();
+  SFX.question(i, g.quiz.questions.length);
 }
 function startAnswering() {
   const g = H.game, q = curQ();
   g.phase = 'q'; g.qStart = Date.now(); g.deadline = g.qStart + q.time * 1000;
-  SFX.start(); scheduleBots(); startTick();
+  stopClips(); SFX.start(); scheduleBots(); startTick();
 }
 function closeQuestion() {
   const g = H.game; if (g.phase !== 'q') return;
@@ -1386,7 +1409,7 @@ function gameAct(act, el) {
     case 'next': next(); break;
     case 'exit': exitGame(); break;
     case 'fs': toggleFS(); break;
-    case 'snd': H.sound = !H.sound; if (!H.sound) { bgmStop(); SFX.stopSong(); } else if (H.game.phase === 'q') bgmStart(); renderHost(); break;
+    case 'snd': H.sound = !H.sound; if (!H.sound) { bgmStop(); SFX.stopSong(); stopClips(); } else if (H.game.phase === 'q') bgmStart(); renderHost(); break;
     case 'mc': showMCModal(); break;
     case 'mccopy': copyText(mcURL()); break;
     case 'mcclose': document.getElementById('mcmodal')?.remove(); break;
