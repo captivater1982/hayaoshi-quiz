@@ -432,7 +432,10 @@ function whistle(t, dur) {
   noise(t, dur, { ft: 'bandpass', f: 2850, q: 3, vol: .06, wet: .4 });
 }
 // ドラムロール：スネアだけを細かく連打して、だんだん大きく
+const ROLL_LEN = 4.35; // ドラムロールの音声で、叩き終わるまでの秒数
 function roll(t, dur) {
+  // 短く使うときは後ろ側を使い、叩き終わりを発表の瞬間に合わせる
+  if (playClip('roll', t, .9, Math.max(0, ROLL_LEN - dur))) return;
   let x = t; while (x < t + dur) { const k = (x - t) / dur; noise(x, .05, { ft: 'bandpass', f: 2400, q: .7, vol: .05 + .2 * k * k, wet: .25 }); x += .034; }
 }
 // 「ジャジャーン！」
@@ -497,7 +500,7 @@ function bgmTick() {
   }
 }
 // ---- 音声ファイル（効果音ラボ）。読み込めなかったときは合成音で代わりに鳴らす ----
-const CLIPS = {}, CLIP_NAMES = ['q1', 'q2', 'q3', 'q4', 'q5', 'q6', 'q7', 'q8', 'q9', 'qlast', 'question', 'correct', 'votes', 'cheer', 'data'];
+const CLIPS = {}, CLIP_NAMES = ['q1', 'q2', 'q3', 'q4', 'q5', 'q6', 'q7', 'q8', 'q9', 'qlast', 'question', 'correct', 'votes', 'cheer', 'data', 'roll'];
 let clipSrcs = [];
 function loadClips() {
   const C = window.OfflineAudioContext || window.webkitOfflineAudioContext; if (!C) return Promise.resolve();
@@ -506,12 +509,13 @@ function loadClips() {
     .then(b => oc.decodeAudioData(b)).then(b => { CLIPS[n] = b; }).catch(() => {})));
 }
 // 鳴らせたら長さ（秒）、鳴らせなければ 0 を返す
-function playClip(name, t, vol = .8) {
+function playClip(name, t, vol = .8, from = 0) {
   const b = CLIPS[name]; if (!b) return 0;
   const c = AU.ctx, src = c.createBufferSource(), g = c.createGain();
-  src.buffer = b; g.gain.value = vol; src.connect(g); g.connect(AU.lim); src.start(t);
+  src.buffer = b; g.gain.value = vol; src.connect(g); g.connect(AU.lim); src.start(t, from);
+  if (from) { g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .06); } // 途中から鳴らすときのプツッ音を防ぐ
   clipSrcs.push(src); src.onended = () => { clipSrcs = clipSrcs.filter(x => x !== src); };
-  return b.duration;
+  return b.duration - from;
 }
 function stopClips() { clipSrcs.forEach(x => { try { x.stop(); } catch (e) {} }); clipSrcs = []; }
 const SFX = {
@@ -644,7 +648,7 @@ function saveQuiz() { if (!LS.set('mhq-quiz', H.quiz)) toast('ブラウザに保
 
 // ---------- 新しい版への自動切り替え ----------
 // 公開のたびに APP_VER と version.txt を同じ値に更新する。ブラウザに古い版が残っていたら読み込み直す（ゲーム中はしない）
-const APP_VER = '2026-12-19-1521';
+const APP_VER = '2026-12-19-1529';
 async function checkUpdate() {
   if (H.view === 'game') return;
   try {
@@ -1209,7 +1213,7 @@ function next() {
       if (g.finalPos <= 1) { // チーム優勝のあと：「ちなみに…」→ 個人ランキング
         g.finalPos--; stopClips(); g.finalPos === 0 ? SFX.roll(2.2) : SFX.winner(); break;
       }
-      const isWin = g.finalPos <= 3, dur = isWin ? 4.5 : 2.2; // 1位だけ長めのドラムロール
+      const isWin = g.finalPos <= 3, dur = isWin ? ROLL_LEN : 2.2; // 1位だけ長めのドラムロール
       H.rolling = true; renderHost(); SFX.roll(dur);
       setTimeout(() => {
         H.rolling = false; if (!H.game || H.game !== g) return;
