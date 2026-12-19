@@ -483,7 +483,7 @@ function bgmTick() {
   }
 }
 // ---- 音声ファイル（効果音ラボ）。読み込めなかったときは合成音で代わりに鳴らす ----
-const CLIPS = {}, CLIP_NAMES = ['q1', 'q2', 'q3', 'q4', 'q5', 'q6', 'q7', 'q8', 'q9', 'qlast', 'question', 'correct', 'rank'];
+const CLIPS = {}, CLIP_NAMES = ['q1', 'q2', 'q3', 'q4', 'q5', 'q6', 'q7', 'q8', 'q9', 'qlast', 'question', 'correct', 'rank', 'votes'];
 let clipSrcs = [];
 function loadClips() {
   const C = window.OfflineAudioContext || window.webkitOfflineAudioContext; if (!C) return Promise.resolve();
@@ -546,7 +546,7 @@ const SFX = {
   },
   votes() {
     // ラッパ「パパーン！」
-    const c = ac(); if (!c) return; const t = c.currentTime;
+    const c = ac(); if (!c) return; if (playClip('votes', c.currentTime, 1.7)) return; const t = c.currentTime;
     horn(mid(67), t, .11, { vol: .075 }); horn(mid(67), t + .14, .11, { vol: .075 }); snare(t, .2); snare(t + .14, .25);
     chord([72, 76, 79], t + .28, .95, .065, true); horn(mid(48), t + .28, .95, { vol: .05 });
     kick(t + .28); cymbal(t + .28, .25); timp(mid(36), t + .28, .5);
