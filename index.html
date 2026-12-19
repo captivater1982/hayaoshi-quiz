@@ -153,6 +153,10 @@ details summary{cursor:pointer;font-weight:700;margin:6px 0;color:var(--brand2)}
 .spot.top1{border-color:#f5b800;background:linear-gradient(160deg,#fff7d1,#ffffff);box-shadow:0 0 90px #ffcf3f99}
 .spot.top1 .rk{color:#c98a00}
 .spot.top2{border-color:#9fb0c4}.spot.top3{border-color:#d0955c}
+.spot.second{display:flex;align-items:center;gap:2.5vw;padding:1.6vh 4vw;border-radius:20px}
+.spot.second .rk{font-size:clamp(26px,3.6vw,70px);color:#6d8096;white-space:nowrap}
+.spot.second .nm{font-size:clamp(28px,4vw,76px)}
+.spot.second .sc{margin-top:.3vh;font-size:clamp(14px,1.6vw,28px)}
 .revealed{display:flex;flex-wrap:wrap;gap:1vw;justify-content:center}
 .revealed .rv{background:#fff;border:1px solid var(--line);border-radius:12px;padding:.8vh 1.4vw;font-size:clamp(14px,1.6vw,28px);font-weight:800}
 .revealed .rv b{color:var(--brand);margin-right:.5em}
@@ -337,7 +341,7 @@ function ac() {
 function out(node, o = {}) {
   const c = AU.ctx; let n = node;
   if (o.pan && c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = o.pan; n.connect(p); n = p; }
-  n.connect(o.bus || AU.bus || AU.master); // AU.bus：優勝曲など、あとで止められる音のまとめ先
+  n.connect(o.bus || AU.master);
   const w = o.wet ?? .2; if (w > 0) { const wg = c.createGain(); wg.gain.value = w; n.connect(wg); wg.connect(AU.rev); }
 }
 function tone(f, t, dur, o = {}) {
@@ -486,7 +490,7 @@ function bgmTick() {
   }
 }
 // ---- 音声ファイル（効果音ラボ）。読み込めなかったときは合成音で代わりに鳴らす ----
-const CLIPS = {}, CLIP_NAMES = ['q1', 'q2', 'q3', 'q4', 'q5', 'q6', 'q7', 'q8', 'q9', 'qlast', 'question', 'correct', 'votes'];
+const CLIPS = {}, CLIP_NAMES = ['q1', 'q2', 'q3', 'q4', 'q5', 'q6', 'q7', 'q8', 'q9', 'qlast', 'question', 'correct', 'votes', 'cheer', 'data'];
 let clipSrcs = [];
 function loadClips() {
   const C = window.OfflineAudioContext || window.webkitOfflineAudioContext; if (!C) return Promise.resolve();
@@ -503,23 +507,6 @@ function playClip(name, t, vol = .8) {
   return b.duration;
 }
 function stopClips() { clipSrcs.forEach(x => { try { x.stop(); } catch (e) {} }); clipSrcs = []; }
-function winnerSong(t0) {
-  const b = 60 / 116; // 1拍の長さ
-  const mel = [[72, 1], [76, .5], [79, .5], [84, 1.5], [79, .5], [81, 1], [79, .5], [76, .5], [79, 2], [77, 1], [81, .5], [77, .5], [76, 1], [79, 1], [74, 1], [76, .5], [77, .5], [79, 2],
-    [72, 1], [76, .5], [79, .5], [84, 1.5], [86, .5], [88, 1], [86, .5], [84, .5], [81, 2], [77, 1], [81, 1], [79, 1], [83, 1], [84, 3]];
-  let x = t0; for (const [m, l] of mel) { horn(mid(m), x, l * b * .92, { vol: .045, vib: l >= 1.5 }); x += l * b; }
-  const prog = [[48, [60, 64, 67]], [45, [57, 60, 64]], [41, [57, 60, 65]], [43, [55, 59, 62]], [48, [60, 64, 67]], [45, [57, 60, 64]], [41, [57, 60, 65]], [48, [60, 64, 67]]];
-  prog.forEach(([root, ch], bar) => {
-    const s0 = t0 + bar * 4 * b;
-    for (let k = 0; k < 4; k++) {
-      const tt = s0 + k * b;
-      if (k % 2 === 0) { kick(tt, .45); bass(mid(root), tt, b * 1.6); } else snare(tt, .12);
-      hat(tt, .03); hat(tt + b / 2, .02);
-    }
-    if (bar === 6) { chord(ch, s0, b * 2, .018); chord([55, 59, 62], s0 + 2 * b, b * 2, .018); } else chord(ch, s0, b * (bar === 7 ? 3.5 : 3.8), .018);
-  });
-  const end = t0 + 32 * b; kick(end - b, .6); cymbal(end - b, .2); timp(mid(36), end - b, .4);
-}
 const SFX = {
   join() { const c = ac(); if (!c) return; const t = c.currentTime; tone(420, t, .12, { slide: 1150, type: 'triangle', vol: .16, wet: .3 }); tone(1600, t + .05, .1, { vol: .05, wet: .3 }); },
   question(i, total) {
@@ -564,7 +551,7 @@ const SFX = {
   },
   jingle() {
     const c = ac(); if (!c) return; const t = c.currentTime;
-    if (playClip('votes', t, 1.7)) return; // 票数発表と同じ音（クイズ正解2）
+    if (playClip('data', t, 1.8)) return; // データ表示1
     [72, 76, 79, 84].forEach((m, i) => { horn(mid(m), t + i * .08, .12, { vol: .05 }); hat(t + i * .08, .06); });
     kick(t + .34); cymbal(t + .34, .2); chord([72, 76, 79], t + .34, .55, .05);
   },
@@ -578,20 +565,10 @@ const SFX = {
     const c = ac(); if (!c) return; jajan(c.currentTime);
   },
   winner() {
-    // 優勝：ファンファーレ → 優勝者の曲
+    // 優勝：歓声と拍手（約4秒の音を少し重ねて2回。途中で次へ進むと stopClips で止まる）
     const c = ac(); if (!c) return; const t = c.currentTime;
-    SFX.stopSong(); const bus = AU.bus = c.createGain(); bus.connect(AU.master); AU.song = bus;
-    const fan = [[67, 0, .12], [67, .15, .12], [67, .3, .12], [72, .45, 1.1]];
-    fan.forEach(([m, d, l]) => { horn(mid(m), t + d, l, { vol: .06, vib: l > .5 }); horn(mid(m - 12), t + d, l, { vol: .035 }); });
-    kick(t); kick(t + .45); cymbal(t + .45, .2); timp(mid(36), t + .45, .5); chord([60, 64, 67], t + .45, 1.1, .03, true);
-    applause(t + .4, 5, .45);
-    winnerSong(t + 1.8);
-    AU.bus = null;
-  },
-  stopSong() {
-    const b = AU.song; if (!b || !AU.ctx) return; AU.song = null;
-    const t = AU.ctx.currentTime; b.gain.setValueAtTime(b.gain.value, t); b.gain.linearRampToValueAtTime(0, t + .4);
-    setTimeout(() => { try { b.disconnect(); } catch (e) {} }, 600);
+    if (playClip('cheer', t, 1.1)) { playClip('cheer', t + 3, 1.1); return; }
+    jajan(t); applause(t + .4, 5, .45);
   },
 };
 
@@ -693,7 +670,7 @@ function renderEditor() {
       <label class="cor" style="font-size:15px;color:var(--text);margin-top:4px"><input type="checkbox" data-k="teamMode" ${q.teamMode ? 'checked' : ''}>チーム戦にする（チーム内の合計点 ÷ 人数 の平均点で競う）</label>
       ${q.teamMode ? `<label class="fld" style="margin-top:8px"><span>チーム名（1行に1チーム）</span><textarea data-k="teams" rows="4">${esc(q.teams.join('\n'))}</textarea><em>参加者はスマホで参加するときに自分のチームを選びます。最終発表はチーム順位で行います。</em></label>` : ''}
       <div class="grid2">
-        <label class="fld"><span>最終発表で1つずつ発表する順位</span><input type="number" min="1" max="50" data-k="revealFrom" value="${q.revealFrom}"><em>例：5なら6位以下はまとめて表示、5位→1位は1人ずつ発表</em></label>
+        <label class="fld"><span>最終発表で1つずつ発表する順位</span><input type="number" min="1" max="50" data-k="revealFrom" value="${q.revealFrom}"><em>例：5なら6位以下はまとめて表示、5位→3位は1つずつ、最後に1位と2位を同時に発表</em></label>
       </div>
     </section>
     <section>
@@ -855,7 +832,7 @@ function resumeGame() {
 }
 function exitGame() {
   if (!confirm('ゲームを終了して編集画面に戻りますか？\n（進行状況は消えます）')) return;
-  clearInterval(H.timer); H.botTimers.forEach(clearTimeout); H.botTimers = []; bgmStop(); SFX.stopSong(); stopClips(); H.rolling = false;
+  clearInterval(H.timer); H.botTimers.forEach(clearTimeout); H.botTimers = []; bgmStop(); stopClips(); H.rolling = false;
   hostRelayStop(); H.relayUsed = false;
   try { H.peer && H.peer.destroy(); } catch (e) {}
   H.peer = null; H.conns.clear(); H.mcConns.clear(); H.mcRelay.clear(); H.game = null; LS.del('mhq-game');
@@ -989,6 +966,8 @@ function finalList(st) {
 // チーム戦の最終発表は、優勝（finalPos 1）のあとに 0＝「ちなみに…」、-1＝個人ランキング と続く
 const finalEnd = () => H.game.quiz.teamMode && finalList().length ? -1 : 1;
 const finalDone = () => H.game.phase === 'final' && H.game.finalPos <= finalEnd();
+// 1つずつ発表する数。1位と2位は同時に発表するので、必ず2位までは入れる
+const revealN = n => Math.min(Math.max(2, H.game.quiz.revealFrom), n);
 function smallestTeam() {
   const g = H.game, cnt = g.quiz.teams.map(() => 0);
   for (const p of Object.values(g.players)) if (cnt[p.team] != null) cnt[p.team]++;
@@ -1026,7 +1005,7 @@ function statePersonal(pid, st) {
     if (g.phase === 'answer' || g.phase === 'qrank') o.my.ok = !!a && a.c === g.correct[g.qi];
   }
   if (g.phase === 'final' && me) {
-    const fl = finalList(st), R = Math.min(g.quiz.revealFrom, fl.length);
+    const fl = finalList(st), R = revealN(fl.length);
     const mine = g.quiz.teamMode ? fl.find(x => x.team === p.team) : fl.find(x => x.pid === pid);
     if (mine) o.final = { revealed: mine.rank > R || g.finalPos <= mine.rank, rank: mine.rank, total: fl.length, team: g.quiz.teamMode ? mine.name : '', label: mine.label };
     if (g.finalPos < 0) o.solo = { rank: me.rank, total: st.length, label: scoreLabel(me) };
@@ -1201,19 +1180,19 @@ function next() {
     case 'answer': g.phase = 'qrank'; SFX.jingle(); break;
     case 'qrank':
       if (g.qi + 1 < qs.length) openQuestion(g.qi + 1);
-      else { g.phase = 'final'; g.finalPos = Math.min(g.quiz.revealFrom, finalList().length) + 1; SFX.finalIntro(); }
+      else { g.phase = 'final'; g.finalPos = revealN(finalList().length) + 1; SFX.finalIntro(); }
       break;
     case 'final': {
       // ドラムロールで溜めてから発表
       if (finalDone() || H.rolling) return;
       if (g.finalPos <= 1) { // チーム優勝のあと：「ちなみに…」→ 個人ランキング
-        g.finalPos--; SFX.stopSong(); g.finalPos === 0 ? SFX.roll(2.2) : SFX.hit(); break;
+        g.finalPos--; stopClips(); g.finalPos === 0 ? SFX.roll(2.2) : SFX.hit(); break;
       }
-      const isWin = g.finalPos - 1 === 1, dur = isWin ? 4.5 : 2.2; // 1位だけ長めのドラムロール
+      const isWin = g.finalPos <= 3, dur = isWin ? 4.5 : 2.2; // 1位だけ長めのドラムロール
       H.rolling = true; renderHost(); SFX.roll(dur);
       setTimeout(() => {
         H.rolling = false; if (!H.game || H.game !== g) return;
-        g.finalPos--; isWin ? SFX.winner() : SFX.hit();
+        g.finalPos = isWin ? 1 : g.finalPos - 1; isWin ? SFX.winner() : SFX.hit();
         renderHost(); broadcast(); saveGame();
       }, dur * 1000);
       return;
@@ -1231,7 +1210,7 @@ function nextLabel() {
     case 'votes': return curQ().correct === -1 && g.correct[g.qi] >= 0 ? '正解発表 ✓' : '正解発表';
     case 'answer': return '正解者ランキング';
     case 'qrank': return g.qi + 1 < g.quiz.questions.length ? '次の問題へ' : '最終結果発表へ';
-    case 'final': { const R = Math.min(g.quiz.revealFrom, finalList().length); return g.finalPos > R ? `${R}位から発表` : (g.finalPos > 1 ? `${g.finalPos - 1}位を発表` : finalDone() ? 'おしまい' : g.finalPos === 1 ? '次へ' : '個人ランキングを表示'); }
+    case 'final': { const R = revealN(finalList().length); return g.finalPos === 3 ? '1位・2位を同時に発表' : g.finalPos > R ? `${R}位から発表` : (g.finalPos > 1 ? `${g.finalPos - 1}位を発表` : finalDone() ? 'おしまい' : g.finalPos === 1 ? '次へ' : '個人ランキングを表示'); }
   }
 }
 
@@ -1378,12 +1357,12 @@ function viewQRank() {
 function viewFinal() {
   const g = H.game, st = finalList(), unit = g.quiz.teamMode ? 'チーム' : '名';
   if (!st.length) return `<div class="final"><div class="bigmsg">参加者がいませんでした</div></div>`;
-  const R = Math.min(g.quiz.revealFrom, st.length), fp = g.finalPos;
+  const R = revealN(st.length), fp = g.finalPos;
   if (fp === 0) return '<div class="final"><div class="bigmsg tease">ちなみに、<br>個人のランキングは、、、</div></div>';
   if (fp < 0) return viewSoloRank();
   if (H.rolling) {
-    const nx = fp - 1, above = st.slice(nx, R);
-    return `<div class="final"><div class="drum">🥁</div><div class="bigmsg">${nx === 1 ? '優勝は……' : nx + '位は……'}</div>
+    const nx = fp - 1, both = nx === 2, above = st.slice(nx, R);
+    return `<div class="final"><div class="drum">🥁</div><div class="bigmsg">${both ? 'いよいよ、1位と2位を同時に発表！' : nx === 1 ? '優勝は……' : nx + '位は……'}</div>
       ${above.length ? `<div class="revealed">${above.map(r => `<span class="rv"><b>${r.rank}位</b>${esc(r.name)}</span>`).join('')}</div>` : ''}</div>`;
   }
   if (fp > R) {
@@ -1392,9 +1371,10 @@ function viewFinal() {
       ${lower.length ? `<div class="lowlist">${lower.map((r, i) => `<div class="lr" style="animation-delay:${Math.min(i, 40) * .04}s"><b>${r.rank}位</b><span>${esc(r.name)}</span></div>`).join('')}</div>` : ''}
       <div class="bigmsg">いよいよ、上位${R}${unit}の発表です！</div></div>`;
   }
-  const cur = st[fp - 1], above = st.slice(fp, R);
+  const cur = st[fp - 1], second = fp === 1 ? st[1] : null, above = st.slice(second ? 2 : fp, R);
   return `<div class="final">
     <div class="spot ${fp <= 3 ? 'top' + fp : ''}"><div class="rk">${fp === 1 ? '👑 優勝' : fp + '位'}</div><div class="nm">${esc(cur.name)}</div><div class="sc">${esc(cur.label)}</div></div>
+    ${second ? `<div class="spot top2 second"><div class="rk">2位</div><div><div class="nm">${esc(second.name)}</div><div class="sc">${esc(second.label)}</div></div></div>` : ''}
     ${above.length ? `<div class="revealed">${above.map(r => `<span class="rv"><b>${r.rank}位</b>${esc(r.name)}</span>`).join('')}</div>` : ''}
   </div>`;
 }
@@ -1423,7 +1403,7 @@ function gameAct(act, el) {
     case 'next': next(); break;
     case 'exit': exitGame(); break;
     case 'fs': toggleFS(); break;
-    case 'snd': H.sound = !H.sound; if (!H.sound) { bgmStop(); SFX.stopSong(); stopClips(); } else if (H.game.phase === 'q') bgmStart(); renderHost(); break;
+    case 'snd': H.sound = !H.sound; if (!H.sound) { bgmStop(); stopClips(); } else if (H.game.phase === 'q') bgmStart(); renderHost(); break;
     case 'mc': showMCModal(); break;
     case 'mccopy': copyText(mcURL()); break;
     case 'mcclose': document.getElementById('mcmodal')?.remove(); break;
