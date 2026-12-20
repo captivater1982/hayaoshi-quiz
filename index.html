@@ -250,6 +250,14 @@ button.mcc:active{transform:scale(.98)}
 .lowlist.few .lr b,.lowlist.mid .lr b{width:auto;min-width:0;white-space:nowrap}
 .lowlist.few .lr span,.lowlist.mid .lr span{flex:none;max-width:60vw}
 .bigmsg.soon{font-size:min(4.6vw,8.5vh);text-align:center}
+/* 点数2倍の問題 */
+.x2{display:inline-block;flex:none;font-weight:900;color:#fff;background:linear-gradient(135deg,#ff8a00,#e5222b);border-radius:999px;padding:.15em .8em;white-space:nowrap;box-shadow:0 3px 10px rgba(229,60,30,.35)}
+.qbig .x2{font-size:min(6vw,11vh);animation:zoom .6s cubic-bezier(.2,1.3,.4,1),pulse .6s .6s infinite alternate}
+.qbig.dbl{gap:2.2vh}.qbig.dbl .qtext{border-color:#ff8a00;padding:3vh 4vw}.qbig .qlabel{flex:none}.qbig .qimg{min-height:0}
+.qbig.dbl:has(.qimg) .x2{font-size:min(4vw,6vh)}.qbig.dbl:has(.qimg) .qtext{padding:2vh 3vw;font-size:clamp(24px,4vw,76px)}
+.qhead .x2{font-size:clamp(18px,2.6vw,48px)}
+.panel h3 .x2,.ghead .x2{font-size:.8em}
+.guest .gcenter .x2{font-size:30px}
 /* 画像の選択肢 */
 .cthumb{position:relative;flex:none}.cthumb img{display:block;height:44px;max-width:72px;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
 .cthumb .cx{position:absolute;top:-8px;right:-8px;width:20px;height:20px;padding:0;border:0;border-radius:50%;background:var(--ng);color:#fff;font-size:11px;line-height:20px;cursor:pointer}
@@ -673,6 +681,11 @@ async function loadImgs() {
 }
 const imgURL = ref => { const u = safeImg(ref); return u.startsWith('img:') ? (IMGS[u] || '') : u; };
 const choiceImg = (q, i) => imgURL((q.choiceImages || [])[i]);
+// 点数2倍は、点数を競うルール（早押しポイント・山分け）のときだけ効く
+const hasPoints = mode => mode === 'rank' || mode === 'split';
+const isDouble = (quiz, q) => !!(q && q.double && hasPoints(quiz.mode));
+const multOf = qi => isDouble(H.game.quiz, H.game.quiz.questions[qi]) ? 2 : 1;
+const X2 = '<span class="x2">点数2倍</span>';
 const choiceLabels = q => q.choices.map((c, i) => c.trim() || (i + 1) + '番の画像'); // スマホには画像を送らず、文字だけ
 async function absorbImages(quiz) {
   for (const q of quiz.questions) {
@@ -692,7 +705,7 @@ function normQuiz(r) {
     let cor = Number.isInteger(x.correct) ? x.correct : (Number.isInteger(x.answer) ? x.answer : 0);
     if (cor >= ch.length || cor < -1) cor = 0;
     q.questions.push({ text: String(x.text || x.question || '').slice(0, 200), choices: ch, correct: cor, time: clampInt(x.time, 5, 300, 20), image: safeImg(x.image),
-      choiceImages: ch.map((_, i) => safeImg((Array.isArray(x.choiceImages) ? x.choiceImages : [])[i])), grow: x.grow !== false });
+      choiceImages: ch.map((_, i) => safeImg((Array.isArray(x.choiceImages) ? x.choiceImages : [])[i])), grow: x.grow !== false, double: x.double === true });
   }
   return q;
 }
@@ -700,7 +713,7 @@ function saveQuiz() { if (!LS.set('mhq-quiz', H.quiz)) toast('ブラウザに保
 
 // ---------- 新しい版への自動切り替え ----------
 // 公開のたびに APP_VER と version.txt を同じ値に更新する。ブラウザに古い版が残っていたら読み込み直す（ゲーム中はしない）
-const APP_VER = '2026-12-20-2224';
+const APP_VER = '2026-12-20-2330';
 async function checkUpdate() {
   if (H.view === 'game') return;
   try {
@@ -805,6 +818,7 @@ function qCard(q, i) {
       ${q.choices.length < 6 ? `<button class="btn sm" data-act="addC" data-qi="${i}">＋ 選択肢</button>` : ''}
       <label class="cor"><input type="radio" name="cor${i}" data-qi="${i}" data-k="correct" value="-1" ${q.correct === -1 ? 'checked' : ''}>正解は当日、会場で決める</label>
     </div>
+    ${hasPoints(H.quiz.mode) ? `<label class="cor growopt"><input type="checkbox" data-qi="${i}" data-k="double" ${q.double ? 'checked' : ''}>🔥 この問題は点数2倍にする</label>` : ''}
     ${hasPics ? `<label class="cor growopt"><input type="checkbox" data-qi="${i}" data-k="grow" ${q.grow !== false ? 'checked' : ''}>選択肢の画像をだんだん大きくする（最初は豆粒サイズ → 制限時間の8割で全体が見える）</label>` : ''}
     <div class="row img-row">
       ${img ? `<img class="thumb" src="${esc(img)}" alt=""><button class="btn sm" data-act="clearImg" data-qi="${i}">画像を外す</button>` : ''}
@@ -863,6 +877,7 @@ document.addEventListener('change', e => {
   else if (k === 'correct') { H.quiz.questions[+t.dataset.qi].correct = +t.value; saveQuiz(); }
   else if (k === 'imgfile' && t.files[0]) { const qi = +t.dataset.qi; const qq = H.quiz.questions[qi]; readImage(t.files[0], async url => { qq.image = await putImg(url); saveQuiz(); renderEditor(); }); }
   else if (k === 'cimgfile' && t.files[0]) { const qq = H.quiz.questions[+t.dataset.qi], ci = +t.dataset.ci; readImage(t.files[0], async url => { const ref = await putImg(url); qq.choiceImages = qq.choices.map((_, i) => (qq.choiceImages || [])[i] || ''); qq.choiceImages[ci] = ref; saveQuiz(); renderEditor(); }, 1000); }
+  else if (k === 'double') { H.quiz.questions[+t.dataset.qi].double = t.checked; saveQuiz(); }
   else if (k === 'grow') { H.quiz.questions[+t.dataset.qi].grow = t.checked; saveQuiz(); }
   else if (k === 'impfile' && t.files[0]) { t.files[0].text().then(txt => importJSON(txt, false)); }
 });
@@ -999,9 +1014,9 @@ function onGuestMsg(conn, d) {
 function countCorrect(qi) { const g = H.game, cor = g.correct[qi]; let n = 0; for (const p of Object.values(g.players)) { const a = p.answers[qi]; if (a && a.c === cor) n++; } return n; }
 // 早い順ポイント：その問題の正解者を速い順に並べ、10・9・8・7・6点、6位以下は5点
 function rankPoints(qi) {
-  const g = H.game, cor = g.correct[qi], m = new Map();
+  const g = H.game, cor = g.correct[qi], m = new Map(), x = multOf(qi);
   Object.values(g.players).filter(p => { const a = p.answers[qi]; return a && a.c === cor; })
-    .sort((a, b) => a.answers[qi].ms - b.answers[qi].ms).forEach((p, i) => m.set(p, Math.max(5, 10 - i)));
+    .sort((a, b) => a.answers[qi].ms - b.answers[qi].ms).forEach((p, i) => m.set(p, Math.max(5, 10 - i) * x));
   return m;
 }
 function playerStats(p, cc, rp) {
@@ -1009,7 +1024,7 @@ function playerStats(p, cc, rp) {
   for (const qi of g.revealed) {
     const a = p.answers[qi], ok = !!a && a.c === g.correct[qi];
     if (mode === 'survival') { if (!alive) continue; if (ok) { correct++; time += a.ms; } else alive = false; }
-    else if (ok) { correct++; time += a.ms; if (mode === 'split') score += Math.round(1000 / Math.max(1, cc ? cc[qi] : countCorrect(qi))); if (mode === 'rank') score += (rp ? rp[qi] : rankPoints(qi)).get(p) || 0; }
+    else if (ok) { correct++; time += a.ms; if (mode === 'split') score += Math.round(1000 / Math.max(1, cc ? cc[qi] : countCorrect(qi))) * multOf(qi); if (mode === 'rank') score += (rp ? rp[qi] : rankPoints(qi)).get(p) || 0; }
   }
   if (mode !== 'split' && mode !== 'rank') score = correct;
   return { score, time, correct, alive };
@@ -1072,6 +1087,7 @@ function statePublic() {
   const m = { t: 'state', title: g.quiz.title, phase: g.phase, qi: g.qi, total: g.quiz.questions.length, n: Object.keys(g.players).length, mode: g.quiz.mode };
   if (q && QPHASES.includes(g.phase)) {
     m.q = { text: q.text };
+    if (multOf(g.qi) > 1) m.q.x2 = true;
     if (g.phase !== 'qtext') m.q.choices = choiceLabels(q);
     if (g.phase === 'q') m.remain = Math.max(0, g.deadline - Date.now());
     if (g.phase === 'answer' || g.phase === 'qrank') m.correct = g.correct[g.qi];
@@ -1178,11 +1194,11 @@ function mcState() {
   const s = { t: 'mc', title: g.quiz.title, phase: g.phase, qi: g.qi, total: qs.length, n: Object.keys(g.players).length, mode: g.quiz.mode,
     label: nextLabel(), disabled: finalDone() || H.rolling, sound: H.sound, at: g.phase + ':' + g.qi + ':' + g.finalPos, canPick: !!canPick() };
   if (q && QPHASES.includes(g.phase)) {
-    s.q = { text: q.text, choices: choiceLabels(q), correct: q.correct };
+    s.q = { text: q.text, choices: choiceLabels(q), correct: q.correct, x2: multOf(g.qi) > 1 };
     s.cor = g.correct[g.qi]; s.votes = voteCounts(); s.answered = answeredCount(); s.elig = eligibleCount();
     if (g.phase === 'q') s.remain = Math.max(0, g.deadline - Date.now());
   }
-  if (g.phase !== 'final' && qs[g.qi + 1] && g.phase !== 'qtext') s.nextQ = qs[g.qi + 1].text;
+  if (g.phase !== 'final' && qs[g.qi + 1] && g.phase !== 'qtext') s.nextQ = (multOf(g.qi + 1) > 1 ? '【点数2倍】' : '') + qs[g.qi + 1].text;
   if (['answer', 'qrank', 'final'].includes(g.phase)) {
     const st = standings();
     s.top = st.slice(0, g.phase === 'final' ? 10 : 5).map(r => ({ rank: r.rank, name: r.name, v: ptLabel(r) }));
@@ -1395,9 +1411,10 @@ function viewLobby() {
 }
 // 1ページ目：問題文だけを大きく
 function viewQText() {
-  const g = H.game, q = curQ(), img = imgURL(q.image);
-  return `<div class="qbig">
+  const g = H.game, q = curQ(), img = imgURL(q.image), dbl = multOf(g.qi) > 1;
+  return `<div class="qbig ${dbl ? 'dbl' : ''}">
     <div class="qlabel">第${g.qi + 1}問</div>
+    ${dbl ? '<span class="x2">🔥 点数2倍！ 🔥</span>' : ''}
     <div class="qtext">${esc(q.text)}</div>
     ${img ? `<img class="qimg" src="${esc(img)}" alt="">` : ''}
   </div>`;
@@ -1413,6 +1430,7 @@ function viewQuestion() {
   const grow = ph === 'q' && q.grow !== false ? `animation:picgrow ${q.time * 800}ms linear ${-(Date.now() - g.qStart)}ms both` : '';
   return `<div class="qwrap">
     <div class="qhead">
+      ${multOf(g.qi) > 1 ? X2 : ''}
       <div class="qmini">${esc(q.text)}</div>
       ${ph === 'q' ? `<div class="cd ${remain <= 5000 ? 'urgent' : ''}"><span id="cd">${Math.ceil(remain / 1000)}</span></div>` : ''}
       ${ph === 'closed' ? `<div class="stamp">締め切り！</div>` : ''}
@@ -1431,15 +1449,15 @@ function viewQuestion() {
   </div>`;
 }
 function viewQRank() {
-  const g = H.game, cor = g.correct[g.qi], mode = g.quiz.mode;
+  const g = H.game, cor = g.correct[g.qi], mode = g.quiz.mode, x = multOf(g.qi);
   const ans = Object.values(g.players).filter(p => p.answers[g.qi]);
   const list = ans.filter(p => p.answers[g.qi].c === cor).sort((a, b) => a.answers[g.qi].ms - b.answers[g.qi].ms);
   // 総合順位・チーム順位は最終発表まで出さない。その問題の早押し順だけを20位まで
   const shown = list.slice(0, 20), st = mode === 'survival' ? standings() : [];
   return `<div class="qrank solo">
-    <div class="panel"><h3>⚡ 第${g.qi + 1}問 早押しランキング</h3>
-      <div class="sub">正解 ${list.length}人 / 回答 ${ans.length}人${mode === 'split' && list.length ? `　→ 1人 ${Math.round(1000 / list.length).toLocaleString()}点` : ''}${mode === 'rank' ? '　（速い順に 10・9・8・7・6点、6位以下5点）' : ''}${mode === 'survival' ? `　生き残り ${st.filter(r => r.alive).length}人 / ${st.length}人` : ''}</div>
-      ${list.length ? `<ol class="rl ${shown.length > 10 ? 'two' : ''}">${shown.map((p, i) => `<li class="${i === 0 ? 'r1' : ''}" style="animation-delay:${((shown.length - 1 - i) * .08).toFixed(2)}s"><span class="no">${i + 1}</span><span class="nm">${esc(p.name)}</span><span class="v">${sec(p.answers[g.qi].ms)}${mode === 'rank' ? ` <b class="pt">+${Math.max(5, 10 - i)}点</b>` : ''}</span></li>`).join('')}</ol>` : `<div class="empty">正解者はいませんでした…！</div>`}
+    <div class="panel"><h3>⚡ 第${g.qi + 1}問 早押しランキング${x > 1 ? ' ' + X2 : ''}</h3>
+      <div class="sub">正解 ${list.length}人 / 回答 ${ans.length}人${mode === 'split' && list.length ? `　→ 1人 ${(Math.round(1000 / list.length) * x).toLocaleString()}点` : ''}${mode === 'rank' ? '　（速い順に ' + [10, 9, 8, 7, 6].map(v => v * x).join('・') + '点、6位以下' + 5 * x + '点）' : ''}${mode === 'survival' ? `　生き残り ${st.filter(r => r.alive).length}人 / ${st.length}人` : ''}</div>
+      ${list.length ? `<ol class="rl ${shown.length > 10 ? 'two' : ''}">${shown.map((p, i) => `<li class="${i === 0 ? 'r1' : ''}" style="animation-delay:${((shown.length - 1 - i) * .08).toFixed(2)}s"><span class="no">${i + 1}</span><span class="nm">${esc(p.name)}</span><span class="v">${sec(p.answers[g.qi].ms)}${mode === 'rank' ? ` <b class="pt">+${Math.max(5, 10 - i) * x}点</b>` : ''}</span></li>`).join('')}</ol>` : `<div class="empty">正解者はいませんでした…！</div>`}
     </div>
   </div>`;
 }
@@ -1634,7 +1652,7 @@ function renderGuest() {
       <p>クイズが始まるまで、この画面のままお待ちください</p><p>現在 ${s.n}人 が参加中</p>
       <button class="link" data-act="rename">名前${s.tname ? '・チーム' : ''}を変更する</button></div>`;
   } else if (s.phase === 'qtext') {
-    body = `<div class="gq">${esc(s.q.text)}</div><div class="gcenter"><div class="big">👀 スクリーンに注目！</div><p>まもなく選択肢が表示されます</p></div>`;
+    body = `<div class="gq">${esc(s.q.text)}</div><div class="gcenter">${s.q.x2 ? '<span class="x2">🔥 点数2倍！</span>' : ''}<div class="big">👀 スクリーンに注目！</div><p>まもなく選択肢が表示されます</p></div>`;
   } else if (s.phase === 'q') {
     const myc = s.my.c != null ? s.my.c : (G.pending ? G.pending.c : null);
     if (me.alive === false) body = `<div class="gq">${esc(s.q.text)}</div><div class="gcenter"><div class="big">💀 脱落しました</div><p>このあとは観戦をお楽しみください</p></div>`;
@@ -1663,7 +1681,7 @@ function renderGuest() {
       : `<div class="gcenter"><div class="big">🥁 結果発表中…</div><p>スクリーンに注目！</p></div>`;
   }
   app.innerHTML = `<div class="guest">
-    <div class="ghead"><b>${esc(s.title)}</b>${s.qi >= 0 && s.phase !== 'final' ? `<span>第${s.qi + 1}問 / ${s.total}</span>` : ''}</div>
+    <div class="ghead"><b>${esc(s.title)}</b>${s.qi >= 0 && s.phase !== 'final' ? `<span>${s.q && s.q.x2 ? X2 + ' ' : ''}第${s.qi + 1}問 / ${s.total}</span>` : ''}</div>
     <div id="gbanner" class="gbanner" hidden></div>${body}
     <div class="gfoot">${esc(G.name)}${s.tname ? '（' + esc(s.tname) + '）' : ''}</div></div>`;
   clearInterval(G.cdT);
@@ -1706,7 +1724,7 @@ function renderMC() {
     ${s.q ? `<span id="mcans">回答 ${s.answered} / ${s.elig}人</span>` : ''}${s.phase === 'q' ? `<span>残り <b id="mccd">–</b> 秒</span>` : ''}</div>`;
   if (s.q) {
     const tag = s.canPick ? 'button' : 'div';
-    body += `<div class="gq">${esc(s.q.text)}</div><div class="mcch">${s.q.choices.map((c, i) => {
+    body += `<div class="gq">${s.q.x2 ? X2 + ' ' : ''}${esc(s.q.text)}</div><div class="mcch">${s.q.choices.map((c, i) => {
       const cor = s.cor === i;
       return `<${tag} class="mcc ${cor ? 'cor' : ''}" style="--c:${COLORS[i]}" ${s.canPick ? `data-act="mcpick" data-ci="${i}"` : ''}>
         <span class="mk">${i + 1}</span><span class="tx">${esc(c)}</span>
