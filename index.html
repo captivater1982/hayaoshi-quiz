@@ -273,6 +273,78 @@ label.ic{cursor:pointer;display:inline-grid;place-items:center}
 .tiles.pics .votes{position:absolute;right:.8vw;top:1vh;z-index:3;background:rgba(0,0,0,.65);font-size:1em}
 .tiles.pics .vbar{z-index:2}
 @keyframes picgrow{from{transform:scale(.04)}to{transform:scale(1)}}
+
+/* ===== 50インチ程度の画面でも後ろの席から読める文字サイズ（入りきらないときは fitStage が --k を下げて縮める） ===== */
+.topbar{font-size:max(13px,min(1.7vw,3vh));padding:.8vh 1.6vw}
+.lobby{min-height:0;grid-template-columns:auto minmax(0,1fr);grid-template-rows:minmax(0,1fr);gap:2.5vw}
+.lobby>div:last-child{display:flex;flex-direction:column;max-height:100%;min-height:0}.lobby>div:last-child>*{flex:none}
+.lobby h1{font-size:min(4.2vw,7.6vh)}
+.lobby .lead{font-size:min(2.4vw,4.3vh);font-weight:700;margin-bottom:1vh}
+.lobby .cnt{font-size:min(2.6vw,4.6vh);margin:.6vh 0;line-height:1.2}
+.lobby>div:last-child>.chips{flex:0 1 auto;min-height:0;max-height:none;align-content:flex-start;gap:.7vh .5vw}
+.lobby .chip{padding:.25em .7em}.lobby .tgrp{padding:.2vh 0;gap:.5vh .4vw}.lobby .tgrp>b{min-width:0}
+.lobby .tools{margin-top:1.2vh}
+.lobby h1,.lobby .lead,.qtext,.qmini,.tile .tx,.bigmsg{word-break:auto-phrase;overflow-wrap:anywhere}
+.chip,.tgrp>b{font-size:calc(min(2.1vw,3.8vh)*var(--k,1))}
+.stage .qrbox .code{font-size:min(2.1vw,3.8vh)}
+.stage .qrbox .url{font-size:min(1.3vw,2.4vh)}
+.qlabel{font-size:min(3.4vw,6vh);flex:none}
+.qbig .qtext,.qbig.dbl .qtext,.qbig.dbl:has(.qimg) .qtext{font-size:calc(min(6.2vw,11vh)*var(--k,1));max-width:96%;padding:min(4vh,3vw) 3vw}
+.qbig .qimg,.qbig.dbl .qimg{flex:0 0 36vh;height:36vh;max-height:none;max-width:80%}
+.qbig .x2{flex:none}
+.qmini{font-size:calc(min(3.3vw,5.9vh)*var(--k,1));max-height:19vh;overflow:hidden;line-height:1.3;padding:1.2vh 1.6vw}
+.qhead .x2{font-size:min(2.9vw,5.2vh)}
+.cd{width:min(10vw,17vh);font-size:min(6vw,10.5vh)}
+.stamp{font-size:min(4.6vw,8vh)}
+.tiles{min-height:0;min-width:0;grid-auto-rows:minmax(0,1fr)}
+.tiles:not(.n3){grid-template-columns:repeat(2,minmax(0,1fr))}
+.tile{min-height:0;min-width:0;font-size:calc(min(4.2vw,7.5vh)*var(--k,1));padding:1vh 1.4vw}
+.tile .tx{min-width:0;line-height:1.2;overflow-wrap:anywhere}
+.tile .votes.wait{visibility:hidden;animation:none}
+.tiles.pics .tile{font-size:calc(min(2.7vw,4.8vh)*var(--k,1))}
+.anscount{font-size:min(2.6vw,4.6vh);line-height:1.1;font-weight:700}
+.qwrap{gap:1.6vh}
+/* 正解の画像を大きく */
+.ansbig{flex:1;min-width:0;min-height:0;display:flex;flex-direction:column;background:#fff;border:.6vh solid #ffc400;border-radius:22px;overflow:hidden;animation:zoom .6s cubic-bezier(.2,1.2,.4,1),glow .9s .6s infinite alternate}
+.ansbig .cap{flex:none;display:flex;align-items:center;justify-content:center;gap:1.2vw;background:linear-gradient(135deg,#fff0a8,#ffc400 55%,#ff9d00);color:#2a1c00;font-weight:900;font-size:calc(min(4.2vw,7.5vh)*var(--k,1));line-height:1.2;padding:.8vh 1.4vw}
+.ansbig .cap .mk{background:var(--c);color:#fff;border:.3vh solid #fff;width:1.5em;height:1.5em}
+.ansbig .cap small{font-size:.7em;white-space:nowrap}
+.ansbig .pic{flex:1;min-height:0;position:relative}
+.ansbig .pic img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.tiles.side.side{flex:0 0 31%;grid-template-columns:minmax(0,1fr);gap:1.4vh}
+.tiles.side .tile{font-size:calc(min(2.7vw,4.8vh)*var(--k,1));padding:.8vh 1vw;gap:.8vw}
+.tiles.side .tile.correct{transform:none}
+.tiles.side .sthumb{flex:1;min-width:0;align-self:stretch;position:relative;background:#fff;border-radius:10px;overflow:hidden}
+.tiles.side .sthumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.panel{padding:1.4vh 1.6vw}
+.panel h3{font-size:min(3.6vw,6.2vh);margin-bottom:.6vh;line-height:1.2}
+.panel .sub{font-size:min(2vw,3.6vh);font-weight:700}
+.empty{font-size:min(4vw,7vh)}
+.qrank.solo .rl{grid-template-rows:repeat(var(--rows,10),minmax(0,1fr))}
+.qrank.solo .rl li{font-size:min(3.4vw,6vh,calc(43vh / var(--rows,10)))}
+.qrank.solo .rl.two li{font-size:min(2.5vw,4.3vh);padding:0 1vw}
+.qrank.solo .rl.three li{font-size:min(1.95vw,4.1vh);padding:0 .6vw;gap:.5vw}
+.rl li .nm.long{font-size:.74em}
+.rl li .no{width:1.8em}
+.rl li .v{color:#3f5a75}
+.ft{font-size:calc(min(5vw,9vh)*var(--k,1))}
+.bigmsg{font-size:calc(min(4.4vw,8vh)*var(--k,1));text-align:center}
+.bigmsg.soon{font-size:calc(min(4.8vw,8.6vh)*var(--k,1))}
+.bigmsg.tease{font-size:calc(min(6.4vw,11vh)*var(--k,1))}
+.lowlist .lr{font-size:min(2.3vw,4vh)}
+.spot .rk{font-size:calc(min(6.4vw,11.5vh)*var(--k,1));line-height:1.2}
+.spot .nm{font-size:calc(min(8.4vw,15vh)*var(--k,1))}
+.spot .sc{font-size:calc(min(2.9vw,5.2vh)*var(--k,1));color:#3f5a75;font-weight:700}
+.spot.second .rk{font-size:calc(min(4.2vw,7.5vh)*var(--k,1))}
+.spot.second .nm{font-size:calc(min(4.8vw,8.6vh)*var(--k,1))}
+.spot.second .sc{font-size:calc(min(2.3vw,4.1vh)*var(--k,1))}
+.revealed .rv{font-size:calc(min(2.5vw,4.5vh)*var(--k,1))}
+/* 司会者カンペ */
+.mcnote{background:#fffbe6;border:3px solid #f5b800;border-radius:16px;padding:14px 16px;margin-bottom:12px}
+.mcnote small{display:block;color:#7a5a00;font-size:13px;font-weight:700}
+.mcnote b{display:block;font-size:20px;margin:4px 0 8px;line-height:1.4}
+.mcnote p{margin:0;font-size:20px;line-height:1.75;white-space:pre-wrap;overflow-wrap:anywhere}
+.notefld{margin:10px 0 0}
 </style>
 </head>
 <body>
@@ -647,6 +719,30 @@ const BONENKAI2 = {
     { text: '【フィナーレ】社長がその場で書く「来年の漢字一文字」は？', choices: ['挑', '飛', '笑', 'それ以外！'], correct: -1, time: 25, image: '' },
   ],
 };
+// テンプレートの問題に付けるカンペ（問題文が同じで、カンペがまだ無い問題に自動で入る）
+const NOTES = {
+  '富士山の標高は？': '覚え方は「みななろう（3776）、富士山のように」。ちなみに山頂付近は県境が決まっておらず、静岡県のものでも山梨県のものでもありません。',
+  '「とりあえず生！」ビールの泡、いちばんおいしいとされる「ビール：泡」の比率は？': '泡はただの飾りではありません。炭酸が抜けるのを防ぎ、ビールが空気に触れて味が落ちるのを防ぐ「フタ」の役目をしています。7対3は、見た目もきれいな「黄金比」と呼ばれています。',
+  '12月を「師走」と呼ぶ由来として、よく言われるのはどれ？': '「お坊さんも走るほど忙しい」という説が有名ですが、実は本当の由来ははっきり分かっていません。「年が果てる」という言葉が変化した、など諸説あります。',
+  '【社長に聞きました】社長が「今年いちばん嬉しかった」ことは？': '社長にマイクを向けて、くわしい話を聞いてみましょう！\n例：「そのとき、最初に誰に伝えましたか？」',
+  '2025年の「今年の漢字」は？': '全国で熊の出没のニュースが相次いだ年でした。「今年の漢字」は1995年に始まり、毎年12月に京都の清水寺で発表されています。いちばん最初の漢字は「震」でした。',
+  '【写真クイズ】この子ども時代の写真、いったい誰？': 'ご本人に前へ出てきてもらい、写真と見比べましょう！\n例：「これは何歳のときの写真ですか？」「このころの夢は何でしたか？」',
+  '【その場で実演】課長がスマホで「今年も大変お世話になりました」と打つのにかかる時間は？': '課長に大きな拍手を！\n例：「ふだんは音声入力ですか？」「予測変換は使いましたか？」と聞いてみましょう。',
+  '【みんなの本音】来年の社員旅行、いちばん人気になるのは？（多数派を当てたら正解！）': '選んだ人に理由を聞いてみましょう！\n例：「温泉ならどこに行きたいですか？」　最後に社長へ「実現しそうですか？」とふると盛り上がります。',
+  '年末に日本中で演奏される、ベートーヴェンの交響曲は第何番？': '年末に「第九」を演奏するのは、日本ならではの習慣。戦後、楽団員が年越しのお金をかせぐために広まったと言われています。初演のころのベートーヴェンは耳がほとんど聞こえず、客席の大きな拍手に気づかなかったという話も残っています。',
+  '【利きビール対決】部長は、3つのビールの中から「いちばん高いビール」を当てられる？': '部長に感想を聞いてみましょう！\n例：「決め手は何でしたか？」「ふだんはどれを飲んでいますか？」',
+  '【フィナーレ】社長が選ぶ「今年のMVP部署」はどこ？': '社長から、選んだ理由をひと言もらいましょう。選ばれた部署のみなさんには立ってもらって、大きな拍手を！',
+  '大晦日の「除夜の鐘」、一般的につく回数は？': '人間の煩悩が108個あるから、と言われています。107回は年が明ける前に、最後の1回は年が明けてからつくのが習わしとされています。お寺によっては、並んだ人が全員つけるように108回より多くつくところもあります。',
+  '日本でいちばん多い名字は？': '佐藤さんは全国に約180万人。2位は鈴木さん、3位は高橋さん、4位は田中さんです。\n会場の佐藤さんに手をあげてもらいましょう！',
+  '【みんなの本音】仕事納めのあと、まずやりたいことは？（多数派を当てたら正解！）': '選んだ人に理由を聞いてみましょう！\n例：「大掃除」を選んだえらい人がいたら、「まずどこから掃除しますか？」',
+  '「クリスマスにフライドチキン」の習慣、始まったのはどこの国？': '1970年代に、日本のケンタッキーが始めたキャンペーンがきっかけで広まりました。アメリカのクリスマスは七面鳥やハムが定番なので、この話をすると外国の人に驚かれます。',
+  '【挙手アンケート】この会場で「今年、寝坊で遅刻しかけた」人は何割？': '手をあげた人に、いちばん危なかった話を聞いてみましょう！\n例：「起きたのは何時でしたか？」　※本当に遅刻した話は、上司のいる前なのでほどほどに。',
+  '年末ジャンボ宝くじ、1等が当たる確率は1枚あたり約何分の1？': '2,000万枚に1本しかありません。東京都の人口は約1,400万人なので、都民全員の中から1人だけ選ばれるよりも難しい確率です。10枚買っても、約200万分の1です。',
+  '【その場で実演】部長 vs 新入社員のにらめっこ！ 勝つのはどっち？': '2人に大きな拍手を！\n例：負けた人に「どこで我慢できなくなりましたか？」と聞いてみましょう。',
+  'おせち料理に「エビ」が入っている意味は？': 'ひげが長く、腰が曲がった姿をお年寄りに見立てて「長生きできますように」という願いが込められています。ほかにも、数の子は「子宝に恵まれるように」、黒豆は「まめに働けるように」、昆布は「よろこぶ」のごろ合わせです。',
+  '【その場で実演】社長が今年の流行語を10秒で言えるのは何個？': '社長に大きな拍手を！\n例：「いちばん好きな流行語はどれですか？」「社内で流行らせたい言葉はありますか？」',
+  '【フィナーレ】社長がその場で書く「来年の漢字一文字」は？': '社長から、その一文字を選んだ理由と、来年の意気込みをひと言もらいましょう。そのまま締めのあいさつにつなげるときれいです。',
+};
 const H = { rolling: false, quiz: null, game: null, peer: null, conns: new Map(), view: 'edit', timer: null, sound: true, botTimers: [], net: 'connecting', saveT: null, autoCloseT: null,
   mcConns: new Map(), mcRelay: new Set(), mcT: null, helloRelay: new Set(),
   seq: Date.now(), rIn: null, rOut: null, rInOk: false, rOutOk: false, relayUsed: false, relayT: null, relayLast: 0 };
@@ -690,6 +786,7 @@ const choiceLabels = q => q.choices.map((c, i) => c.trim() || (i + 1) + '番の�
 async function absorbImages(quiz) {
   for (const q of quiz.questions) {
     q.image = await putImg(q.image || '');
+    q.answerImage = await putImg(q.answerImage || '');
     q.choiceImages = await Promise.all(q.choices.map((_, i) => putImg((q.choiceImages || [])[i] || '')));
   }
 }
@@ -705,7 +802,8 @@ function normQuiz(r) {
     let cor = Number.isInteger(x.correct) ? x.correct : (Number.isInteger(x.answer) ? x.answer : 0);
     if (cor >= ch.length || cor < -1) cor = 0;
     q.questions.push({ text: String(x.text || x.question || '').slice(0, 200), choices: ch, correct: cor, time: clampInt(x.time, 5, 300, 20), image: safeImg(x.image),
-      choiceImages: ch.map((_, i) => safeImg((Array.isArray(x.choiceImages) ? x.choiceImages : [])[i])), grow: x.grow !== false, double: x.double === true });
+      choiceImages: ch.map((_, i) => safeImg((Array.isArray(x.choiceImages) ? x.choiceImages : [])[i])), grow: x.grow !== false, double: x.double === true,
+      answerImage: safeImg(x.answerImage), note: String(x.note ?? NOTES[String(x.text || x.question || '')] ?? '').slice(0, 600) });
   }
   return q;
 }
@@ -713,7 +811,7 @@ function saveQuiz() { if (!LS.set('mhq-quiz', H.quiz)) toast('ブラウザに保
 
 // ---------- 新しい版への自動切り替え ----------
 // 公開のたびに APP_VER と version.txt を同じ値に更新する。ブラウザに古い版が残っていたら読み込み直す（ゲーム中はしない）
-const APP_VER = '2026-12-20-2330';
+const APP_VER = '2026-12-21-1510';
 async function checkUpdate() {
   if (H.view === 'game') return;
   try {
@@ -783,9 +881,10 @@ function renderEditor() {
         <pre class="prompt" id="aiPrompt">〇〇（例：新郎たかし・新婦ゆみの結婚式二次会。2人は大学のテニスサークルで出会い、交際5年。新郎は大の猫好き）向けに、会場が盛り上がる4択クイズを10問作ってください。
 ・1問目は全員が笑える簡単な問題、最後は新郎新婦の実演で答えが決まる問題
 ・ハズレ選択肢にも笑える答えを入れる
+・note には、正解発表のときに司会者が話せる正解のうんちくを2〜3文で書く（事実か自信がないことは書かない）
 ・次のJSON形式だけで出力。correct は正解の番号（0始まり）、会場で決める問題は -1、time は制限時間（秒）
 
-{"title":"クイズのタイトル","questions":[{"text":"問題文","choices":["選択肢1","選択肢2","選択肢3","選択肢4"],"correct":0,"time":20}]}</pre>
+{"title":"クイズのタイトル","questions":[{"text":"問題文","choices":["選択肢1","選択肢2","選択肢3","選択肢4"],"correct":0,"time":20,"note":"正解のうんちく"}]}</pre>
         <button class="btn sm" data-act="copyPrompt">📋 この文章をコピー</button>
         <textarea id="imp" rows="5" placeholder="ここにJSONを貼り付け" style="margin-top:12px"></textarea>
         <div class="row" style="margin-top:8px"><button class="btn sm" data-act="importText">貼り付けたJSONを読み込む（今の問題と置き換え）</button><button class="btn sm" data-act="appendText">今の問題の後ろに追加</button></div>
@@ -796,7 +895,7 @@ function renderEditor() {
   scrollTo(0, y);
 }
 function qCard(q, i) {
-  const img = imgURL(q.image), hasPics = q.choices.some((_, ci) => choiceImg(q, ci));
+  const img = imgURL(q.image), aimg = imgURL(q.answerImage), hasPics = q.choices.some((_, ci) => choiceImg(q, ci));
   return `<div class="card">
     <div class="q-head"><b class="qnum">第${i + 1}問</b><span class="sp"></span>
       <label class="time">制限時間<input type="number" min="5" max="300" data-qi="${i}" data-k="time" value="${q.time}">秒</label>
@@ -824,6 +923,12 @@ function qCard(q, i) {
       ${img ? `<img class="thumb" src="${esc(img)}" alt=""><button class="btn sm" data-act="clearImg" data-qi="${i}">画像を外す</button>` : ''}
       <label class="btn sm">🖼 ${img ? '問題文の画像を変更' : '問題文に画像を付ける（任意）'}<input type="file" accept="image/*" hidden data-qi="${i}" data-k="imgfile"></label>
     </div>
+    <div class="row img-row">
+      ${aimg ? `<img class="thumb" src="${esc(aimg)}" alt=""><button class="btn sm" data-act="clearAImg" data-qi="${i}">画像を外す</button>` : ''}
+      <label class="btn sm">⭕ ${aimg ? '正解発表の画像を変更' : '正解発表で大きく出す画像を付ける（任意）'}<input type="file" accept="image/*" hidden data-qi="${i}" data-k="aimgfile"></label>
+      ${hasPics && !aimg ? '<span class="muted" style="font-size:13px">付けないときは、正解の選択肢の画像が大きく出ます</span>' : ''}
+    </div>
+    <label class="fld notefld"><span>🎤 司会者用カンペ：正解のうんちく（正解発表のときに、司会者用スマホだけに出ます）</span><textarea data-qi="${i}" data-k="note" rows="3" maxlength="600" placeholder="例：佐藤さんは全国に約180万人います">${esc(q.note || '')}</textarea></label>
   </div>`;
 }
 function readImage(file, cb, max = 1280) {
@@ -864,6 +969,7 @@ document.addEventListener('input', e => {
     const qq = q.questions[+t.dataset.qi];
     if (k === 'text') qq.text = t.value;
     else if (k === 'time') qq.time = clampInt(t.value, 5, 300, 20);
+    else if (k === 'note') qq.note = t.value;
     else if (k === 'choice') qq.choices[+t.dataset.ci] = t.value;
     else return;
   }
@@ -876,6 +982,7 @@ document.addEventListener('change', e => {
   else if (k === 'teamMode') { H.quiz.teamMode = t.checked; saveQuiz(); renderEditor(); }
   else if (k === 'correct') { H.quiz.questions[+t.dataset.qi].correct = +t.value; saveQuiz(); }
   else if (k === 'imgfile' && t.files[0]) { const qi = +t.dataset.qi; const qq = H.quiz.questions[qi]; readImage(t.files[0], async url => { qq.image = await putImg(url); saveQuiz(); renderEditor(); }); }
+  else if (k === 'aimgfile' && t.files[0]) { const qq = H.quiz.questions[+t.dataset.qi]; readImage(t.files[0], async url => { qq.answerImage = await putImg(url); saveQuiz(); renderEditor(); }); }
   else if (k === 'cimgfile' && t.files[0]) { const qq = H.quiz.questions[+t.dataset.qi], ci = +t.dataset.ci; readImage(t.files[0], async url => { const ref = await putImg(url); qq.choiceImages = qq.choices.map((_, i) => (qq.choiceImages || [])[i] || ''); qq.choiceImages[ci] = ref; saveQuiz(); renderEditor(); }, 1000); }
   else if (k === 'double') { H.quiz.questions[+t.dataset.qi].double = t.checked; saveQuiz(); }
   else if (k === 'grow') { H.quiz.questions[+t.dataset.qi].grow = t.checked; saveQuiz(); }
@@ -892,6 +999,7 @@ function editorAct(act, el) {
     case 'addC': if (qs[i].choices.length < 6) { qs[i].choices.push(''); qs[i].choiceImages = qs[i].choices.map((_, j) => (qs[i].choiceImages || [])[j] || ''); } break;
     case 'delC': { const ci = +el.dataset.ci, qq = qs[i]; qq.choices.splice(ci, 1); if (qq.choiceImages) qq.choiceImages.splice(ci, 1); if (qq.correct === ci) qq.correct = 0; else if (qq.correct > ci) qq.correct--; break; }
     case 'clearImg': qs[i].image = ''; break;
+    case 'clearAImg': qs[i].answerImage = ''; break;
     case 'clearCImg': qs[i].choiceImages[+el.dataset.ci] = ''; break;
     case 'sample': if (!confirm('今の問題を消して、結婚式サンプルに戻しますか？')) return; H.quiz = normQuiz(SAMPLE); break;
     case 'bonenkai': if (!confirm('今の問題を消して、忘年会テンプレート（10問）を読み込みますか？')) return; H.quiz = normQuiz(BONENKAI); saveQuiz(); renderEditor(); scrollTo(0, 0); toast('忘年会テンプレートを読み込みました'); return;
@@ -1198,6 +1306,7 @@ function mcState() {
     s.cor = g.correct[g.qi]; s.votes = voteCounts(); s.answered = answeredCount(); s.elig = eligibleCount();
     if (g.phase === 'q') s.remain = Math.max(0, g.deadline - Date.now());
   }
+  if ((g.phase === 'answer' || g.phase === 'qrank') && q && q.note) s.note = q.note; // うんちくは正解発表から先だけ、司会者だけに送る
   if (g.phase !== 'final' && qs[g.qi + 1] && g.phase !== 'qtext') s.nextQ = (multOf(g.qi + 1) > 1 ? '【点数2倍】' : '') + qs[g.qi + 1].text;
   if (['answer', 'qrank', 'final'].includes(g.phase)) {
     const st = standings();
@@ -1350,6 +1459,7 @@ function renderLobbyChips() {
   const tm = H.game.quiz.teamMode;
   box.innerHTML = tm ? H.game.quiz.teams.map((t, i) => { const mem = ps.filter(p => p.team === i); return `<div class="tgrp"><b>${esc(t)}<small>${mem.length}人</small></b>${mem.map(p => `<span class="chip">${esc(p.name)}</span>`).join('')}</div>`; }).join('')
     : ps.map(p => `<span class="chip">${esc(p.name)}</span>`).join('');
+  fitChips();
   const c = document.getElementById('lcnt'); if (c) c.textContent = ps.length;
   const pc = document.getElementById('pc'); if (pc) pc.textContent = ps.length;
 }
@@ -1374,9 +1484,30 @@ function renderHost() {
       <button class="next" data-act="next" ${done || H.rolling ? 'disabled' : ''}>${nextLabel()} ▶</button>
     </div>
   </div>${g.phase === 'final' && g.finalPos === 1 ? confettiHTML() : ''}`;
-  setNet(H.net); mcDirty();
+  setNet(H.net); mcDirty(); fitStage();
   if (g.phase === 'lobby') { drawQR(document.getElementById('qr'), Math.min(innerHeight * .46, innerWidth * .32)); renderLobbyChips(); }
 }
+// 文字は大きめから始めて、入りきらないときだけ --k を下げて縮める（offsetHeight は出現アニメの影響を受けない）
+function shrink(el, ok, min = .4) { let k = 1; el.style.setProperty('--k', k); while (k > min && !ok()) { k = Math.round((k - .04) * 100) / 100; el.style.setProperty('--k', k); } }
+const stackFits = el => { const gap = parseFloat(getComputedStyle(el).rowGap) || 0, ch = [...el.children]; return ch.reduce((a, c) => a + c.offsetHeight, 0) + gap * (ch.length - 1) <= el.clientHeight + 1 && ch.every(c => c.offsetWidth <= el.clientWidth + 1); };
+function fitStage() {
+  if (H.view !== 'game') return;
+  const $ = x => app.querySelector(x);
+  const col = $('.qbig') || $('.final'); if (col) shrink(col, () => stackFits(col), .3);
+  const cap = $('.ansbig .cap'); if (cap) shrink(cap, () => cap.offsetHeight <= innerHeight * .16);
+  const mini = $('.qmini'); if (mini) shrink(mini, () => mini.scrollHeight <= mini.clientHeight + 1);
+  const tiles = $('.tiles'); if (tiles) {
+    const side = tiles.classList.contains('side'), tx = [...tiles.querySelectorAll('.tile .tx')];
+    const lines = t => t.offsetHeight / (parseFloat(getComputedStyle(t).fontSize) * 1.2);
+    // 短い選択肢は途中で改行しない大きさまで縮める。それでも長いものは高さに収まればよい
+    const oneLine = () => tx.every(t => { const p = t.parentElement, max = Math.max(1, Math.ceil(t.textContent.length / (side ? 6 : 13))); return lines(t) <= max + .3 && t.offsetHeight <= p.clientHeight * .9; });
+    shrink(tiles, oneLine, .55);
+    if (!tx.every(t => t.offsetHeight <= t.parentElement.clientHeight * .9)) shrink(tiles, () => tx.every(t => t.offsetHeight <= t.parentElement.clientHeight * .9), .25);
+  }
+  fitChips();
+}
+function fitChips() { const c = document.getElementById('chips'); if (c) shrink(c, () => c.scrollHeight <= c.clientHeight + 1, .5); }
+window.addEventListener('resize', () => { if (!ROOM) fitStage(); });
 // 「当日決める」問題の正解は、キーボードの数字キーで選ぶ（会場の画面には何も出さない）
 const canPick = () => { const g = H.game, q = curQ(); return q && q.correct === -1 && ['q', 'closed', 'votes'].includes(g.phase); };
 function setPick(ci) {
@@ -1426,6 +1557,7 @@ function viewQuestion() {
   const showVotes = ph === 'votes' || ph === 'answer', showAns = ph === 'answer';
   const remain = Math.max(0, g.deadline - Date.now()), img = imgURL(q.image);
   const pics = q.choices.map((_, i) => choiceImg(q, i)), hasPics = pics.some(Boolean);
+  const big = showAns && cor >= 0 ? imgURL(q.answerImage) || pics[cor] : ''; // 正解発表では正解の画像を大きく
   // 画像は豆粒から始めて、制限時間の8割で全体の大きさに（途中で描き直しても続きから）
   const grow = ph === 'q' && q.grow !== false ? `animation:picgrow ${q.time * 800}ms linear ${-(Date.now() - g.qStart)}ms both` : '';
   return `<div class="qwrap">
@@ -1437,17 +1569,18 @@ function viewQuestion() {
     </div>
     ${ph === 'q' ? `<div class="bar"><i id="cdbar" style="width:${remain / (q.time * 1000) * 100}%"></i></div>` : ''}
     <div class="qbody">
-      ${img ? `<img class="qimg" src="${esc(img)}" alt="">` : ''}
-      <div class="tiles n${q.choices.length} ${hasPics ? 'pics' : ''}">
+      ${big ? `<div class="ansbig" style="--c:${COLORS[cor]}"><div class="cap"><small>正解は</small><span class="mk">${cor + 1}</span>${q.choices[cor].trim() ? `<span>${esc(q.choices[cor])}</span>` : ''}</div><div class="pic"><img src="${esc(big)}" alt=""></div></div>` : img ? `<img class="qimg" src="${esc(img)}" alt="">` : ''}
+      <div class="tiles n${q.choices.length} ${big ? 'side' : hasPics ? 'pics' : ''}">
         ${q.choices.map((c, i) => `<div class="tile ${showAns ? (i === cor ? 'correct' : 'dim') : ''}" style="--c:${COLORS[i]};${showVotes || ph !== 'q' ? 'animation:none' : ''}">
-          <span class="mk">${i + 1}</span>${pics[i] ? `<div class="picbox"><img src="${esc(pics[i])}" alt="" style="${grow}"></div>` : ''}${c.trim() || !pics[i] ? `<span class="tx">${esc(c)}</span>` : ''}
-          ${showVotes ? `<span class="votes"><b>${counts[i]}</b>票</span><i class="vbar" style="width:${counts[i] / mx * 100}%"></i>` : ''}
+          <span class="mk">${i + 1}</span>${pics[i] ? (big ? `<div class="sthumb"><img src="${esc(pics[i])}" alt=""></div>` : `<div class="picbox"><img src="${esc(pics[i])}" alt="" style="${grow}"></div>`) : ''}${big && pics[i] ? '' : c.trim() || !pics[i] ? `<span class="tx">${esc(c)}</span>` : ''}
+          ${showVotes ? `<span class="votes"><b>${counts[i]}</b>票</span><i class="vbar" style="width:${counts[i] / mx * 100}%"></i>` : hasPics ? '' : '<span class="votes wait"><b>0</b>票</span>'}
         </div>`).join('')}
       </div>
     </div>
     <div class="anscount">回答 <b id="ans">${answeredCount()}</b> / <span id="elig">${eligibleCount()}</span>人${showVotes ? `（${tot}票）` : ''}</div>
   </div>`;
 }
+const rowsFor = n => Math.min(10, Math.max(6, n)); // 人数が少ないときは1行を大きく
 function viewQRank() {
   const g = H.game, cor = g.correct[g.qi], mode = g.quiz.mode, x = multOf(g.qi);
   const ans = Object.values(g.players).filter(p => p.answers[g.qi]);
@@ -1457,7 +1590,7 @@ function viewQRank() {
   return `<div class="qrank solo">
     <div class="panel"><h3>⚡ 第${g.qi + 1}問 早押しランキング${x > 1 ? ' ' + X2 : ''}</h3>
       <div class="sub">正解 ${list.length}人 / 回答 ${ans.length}人${mode === 'split' && list.length ? `　→ 1人 ${(Math.round(1000 / list.length) * x).toLocaleString()}点` : ''}${mode === 'rank' ? '　（速い順に ' + [10, 9, 8, 7, 6].map(v => v * x).join('・') + '点、6位以下' + 5 * x + '点）' : ''}${mode === 'survival' ? `　生き残り ${st.filter(r => r.alive).length}人 / ${st.length}人` : ''}</div>
-      ${list.length ? `<ol class="rl ${shown.length > 10 ? 'two' : ''}">${shown.map((p, i) => `<li class="${i === 0 ? 'r1' : ''}" style="animation-delay:${((shown.length - 1 - i) * .08).toFixed(2)}s"><span class="no">${i + 1}</span><span class="nm">${esc(p.name)}</span><span class="v">${sec(p.answers[g.qi].ms)}${mode === 'rank' ? ` <b class="pt">+${Math.max(5, 10 - i) * x}点</b>` : ''}</span></li>`).join('')}</ol>` : `<div class="empty">正解者はいませんでした…！</div>`}
+      ${list.length ? `<ol class="rl ${shown.length > 10 ? 'two' : ''}" style="--rows:${rowsFor(shown.length)}">${shown.map((p, i) => `<li class="${i === 0 ? 'r1' : ''}" style="animation-delay:${((shown.length - 1 - i) * .08).toFixed(2)}s"><span class="no">${i + 1}</span><span class="nm ${p.name.length > 8 ? 'long' : ''}">${esc(p.name)}</span><span class="v">${sec(p.answers[g.qi].ms)}${mode === 'rank' ? ` <b class="pt">+${Math.max(5, 10 - i) * x}点</b>` : ''}</span></li>`).join('')}</ol>` : `<div class="empty">正解者はいませんでした…！</div>`}
     </div>
   </div>`;
 }
@@ -1490,7 +1623,7 @@ function viewSoloRank() {
   const st = standings(), shown = st.slice(0, 30), cols = Math.ceil(shown.length / 10);
   return `<div class="qrank solo"><div class="panel"><h3>🏅 個人ランキング</h3>
     <div class="sub">全${H.game.revealed.length}問の総得点（同点のときは、正解した問題の回答が速い人が上位）${st.length > 30 ? '　上位30名' : ''}</div>
-    <ol class="rl ${cols === 3 ? 'three' : cols === 2 ? 'two' : ''}">${shown.map((r, i) => `<li class="${r.rank === 1 ? 'r1' : ''}" style="animation-delay:${((shown.length - 1 - i) * .08).toFixed(2)}s"><span class="no">${r.rank}</span><span class="nm">${esc(r.name)}</span><span class="v"><b class="pt">${ptLabel(r)}</b></span></li>`).join('')}</ol>
+    <ol class="rl ${cols === 3 ? 'three' : cols === 2 ? 'two' : ''}" style="--rows:${rowsFor(shown.length)}">${shown.map((r, i) => `<li class="${r.rank === 1 ? 'r1' : ''}" style="animation-delay:${((shown.length - 1 - i) * .08).toFixed(2)}s"><span class="no">${r.rank}</span><span class="nm ${r.name.length > 8 ? 'long' : ''}">${esc(r.name)}</span><span class="v"><b class="pt">${ptLabel(r)}</b></span></li>`).join('')}</ol>
   </div></div>`;
 }
 function confettiHTML() {
@@ -1720,8 +1853,10 @@ function renderMC() {
     return;
   }
   G.mcKeyS = sk;
+  const at = s.phase + s.qi; if (at !== G.mcAt) { G.mcAt = at; scrollTo(0, 0); }
   let body = `<div class="mcstat"><span class="mcph">${MC_PH[s.phase] || ''}</span><span>参加 ${s.n}人</span>
     ${s.q ? `<span id="mcans">回答 ${s.answered} / ${s.elig}人</span>` : ''}${s.phase === 'q' ? `<span>残り <b id="mccd">–</b> 秒</span>` : ''}</div>`;
+  if (s.note) body += `<div class="mcnote"><small>🎤 カンペ：正解のうんちく（この画面だけに出ています）</small>${s.cor >= 0 ? `<b>正解：${s.cor + 1}. ${esc(s.q.choices[s.cor])}</b>` : ''}<p>${esc(s.note)}</p></div>`;
   if (s.q) {
     const tag = s.canPick ? 'button' : 'div';
     body += `<div class="gq">${s.q.x2 ? X2 + ' ' : ''}${esc(s.q.text)}</div><div class="mcch">${s.q.choices.map((c, i) => {
