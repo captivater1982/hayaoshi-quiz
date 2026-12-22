@@ -339,6 +339,25 @@ label.ic{cursor:pointer;display:inline-grid;place-items:center}
 .spot.second .nm{font-size:calc(min(4.8vw,8.6vh)*var(--k,1))}
 .spot.second .sc{font-size:calc(min(2.3vw,4.1vh)*var(--k,1))}
 .revealed .rv{font-size:calc(min(2.5vw,4.5vh)*var(--k,1))}
+/* 問題文と選択肢はさらに大きく（余白を減らして場所を作る） */
+.main:has(.qwrap),.main:has(.qbig){padding:1.4vh 1.6vw}
+.qbig,.qbig.dbl{gap:1.8vh}
+.qbig .qtext,.qbig.dbl .qtext,.qbig.dbl:has(.qimg) .qtext{font-size:calc(min(8vw,14.2vh)*var(--k,1));line-height:1.25;max-width:100%;padding:2vh 2vw}
+.qbig.dbl .x2{font-size:min(4.6vw,8.2vh)}
+.qbig.dbl:has(.qimg) .qlabel{display:none} /* 画像つきの2倍問題は場所をとるので、番号は上の帯だけに出す */
+.qwrap{gap:1.2vh}.qhead{gap:1.2vw}
+.qmini{font-size:calc(min(4.7vw,8.4vh)*var(--k,1));line-height:1.2;max-height:23vh;padding:.8vh 1.2vw}
+.qhead .x2{font-size:min(2.5vw,4.5vh)}
+.tiles{gap:1.4vh 1vw}
+.tile{font-size:calc(min(6.4vw,11.4vh)*var(--k,1));padding:.6vh 1vw;gap:1vw}
+.tile .tx{line-height:1.2;overflow-wrap:normal}.tiles.brk .tile .tx{overflow-wrap:anywhere}
+.tile .mk{width:1.35em;height:1.35em;font-size:.85em}
+.tile .votes{font-size:min(3vw,5.4vh)}
+.tiles.pics .tile{font-size:calc(min(3.6vw,6.4vh)*var(--k,1))}
+.tiles.side .tile{font-size:calc(min(3.6vw,6.4vh)*var(--k,1))}
+.tiles.side .votes{font-size:min(2.1vw,3.7vh)}
+.ansbig .cap{font-size:calc(min(5.2vw,9.2vh)*var(--k,1))}
+.anscount{font-size:min(2.2vw,3.9vh)}
 /* 司会者カンペ */
 .mcnote{background:#fffbe6;border:3px solid #f5b800;border-radius:16px;padding:14px 16px;margin-bottom:12px}
 .mcnote small{display:block;color:#7a5a00;font-size:13px;font-weight:700}
@@ -811,7 +830,7 @@ function saveQuiz() { if (!LS.set('mhq-quiz', H.quiz)) toast('ブラウザに保
 
 // ---------- 新しい版への自動切り替え ----------
 // 公開のたびに APP_VER と version.txt を同じ値に更新する。ブラウザに古い版が残っていたら読み込み直す（ゲーム中はしない）
-const APP_VER = '2026-12-21-1510';
+const APP_VER = '2026-12-22-1140';
 async function checkUpdate() {
   if (H.view === 'game') return;
   try {
@@ -1489,20 +1508,19 @@ function renderHost() {
 }
 // 文字は大きめから始めて、入りきらないときだけ --k を下げて縮める（offsetHeight は出現アニメの影響を受けない）
 function shrink(el, ok, min = .4) { let k = 1; el.style.setProperty('--k', k); while (k > min && !ok()) { k = Math.round((k - .04) * 100) / 100; el.style.setProperty('--k', k); } }
-const stackFits = el => { const gap = parseFloat(getComputedStyle(el).rowGap) || 0, ch = [...el.children]; return ch.reduce((a, c) => a + c.offsetHeight, 0) + gap * (ch.length - 1) <= el.clientHeight + 1 && ch.every(c => c.offsetWidth <= el.clientWidth + 1); };
+const stackFits = el => { const gap = parseFloat(getComputedStyle(el).rowGap) || 0, ch = [...el.children].filter(c => c.offsetHeight); return ch.reduce((a, c) => a + c.offsetHeight, 0) + gap * (ch.length - 1) <= el.clientHeight + 1 && ch.every(c => c.offsetWidth <= el.clientWidth + 1); };
 function fitStage() {
   if (H.view !== 'game') return;
   const $ = x => app.querySelector(x);
-  const col = $('.qbig') || $('.final'); if (col) shrink(col, () => stackFits(col), .3);
+  const col = $('.qbig') || $('.final'); if (col) shrink(col, () => stackFits(col), .2);
   const cap = $('.ansbig .cap'); if (cap) shrink(cap, () => cap.offsetHeight <= innerHeight * .16);
-  const mini = $('.qmini'); if (mini) shrink(mini, () => mini.scrollHeight <= mini.clientHeight + 1);
+  const mini = $('.qmini'); if (mini) shrink(mini, () => mini.scrollHeight <= mini.clientHeight + 1, .25);
   const tiles = $('.tiles'); if (tiles) {
-    const side = tiles.classList.contains('side'), tx = [...tiles.querySelectorAll('.tile .tx')];
-    const lines = t => t.offsetHeight / (parseFloat(getComputedStyle(t).fontSize) * 1.2);
-    // 短い選択肢は途中で改行しない大きさまで縮める。それでも長いものは高さに収まればよい
-    const oneLine = () => tx.every(t => { const p = t.parentElement, max = Math.max(1, Math.ceil(t.textContent.length / (side ? 6 : 13))); return lines(t) <= max + .3 && t.offsetHeight <= p.clientHeight * .9; });
-    shrink(tiles, oneLine, .55);
-    if (!tx.every(t => t.offsetHeight <= t.parentElement.clientHeight * .9)) shrink(tiles, () => tx.every(t => t.offsetHeight <= t.parentElement.clientHeight * .9), .25);
+    const tx = [...tiles.querySelectorAll('.tile .tx')];
+    // 文節の切れ目での改行は許し、言葉の途中で切れない範囲でいちばん大きくする
+    const ok = () => tx.every(t => t.offsetHeight <= t.parentElement.clientHeight * .92 && t.scrollWidth <= t.clientWidth + 1);
+    tiles.classList.remove('brk'); shrink(tiles, ok, .5);
+    if (!ok()) { tiles.classList.add('brk'); shrink(tiles, ok, .2); } // とても長い言葉だけは途中でも改行
   }
   fitChips();
 }
