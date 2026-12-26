@@ -36,6 +36,7 @@ input,textarea,select{font:inherit;color:var(--text)}
 h2{font-size:18px;margin:4px 0 12px;color:var(--brand2)}
 .card{background:#fff;border:1px solid var(--line);border-radius:16px;padding:16px;margin:12px 0;box-shadow:0 2px 8px rgba(0,60,120,.05)}
 .card.resume{border:2px solid var(--brand)}
+.setbtn{max-width:100%;white-space:normal;text-align:left;overflow-wrap:anywhere}
 .fld{display:block;margin-bottom:10px}
 .fld>span{display:block;font-size:13px;color:var(--muted);margin-bottom:4px}
 .fld em{display:block;font-style:normal;font-size:12px;color:var(--muted);margin-top:4px}
@@ -808,12 +809,12 @@ async function putImg(url) {
     IMGS[id] = url; return id;
   } catch (e) { return url; } // 保管できない環境では、今までどおり問題データに直接入れる
 }
-async function loadImgs() {
+async function loadImgs(clean = true) {
   try {
-    const db = await openImgDB(), used = JSON.stringify([LS.get('mhq-quiz', null), LS.get('mhq-quiz-prev', null), LS.get('mhq-game', null)]);
+    const db = await openImgDB(), used = JSON.stringify([LS.get('mhq-quiz', null), LS.get('mhq-quiz-prev', null), LS.get('mhq-sets', null), LS.get('mhq-game', null)]);
     await new Promise((ok, ng) => {
       const t = db.transaction('img', 'readwrite'), c = t.objectStore('img').openCursor();
-      c.onsuccess = () => { const x = c.result; if (!x) return; if (used.includes(x.key)) IMGS[x.key] = x.value; else x.delete(); x.continue(); }; // 使われていない画像は片付ける
+      c.onsuccess = () => { const x = c.result; if (!x) return; if (used.includes(x.key)) IMGS[x.key] = x.value; else if (clean) x.delete(); x.continue(); }; // 使われていない画像は片付ける
       t.oncomplete = ok; t.onerror = () => ng(t.error);
     });
   } catch (e) {}
@@ -850,24 +851,72 @@ function normQuiz(r) {
   }
   return q;
 }
-// おかわりを読み込む前に、今の問題をとっておく（「元の問題に戻す」で戻せる）
+// ---------- 問題セット（本番・おかわりなどを、いくつでも持てる） ----------
+// H.sets.list の中の1つが、いま編集中の H.quiz（同じオブジェクト）。mhq-quiz には編集中のセットだけを入れる
+const curSet = () => H.sets.list.find(x => x.id === H.sets.cur);
+function loadSets() {
+  const raw = LS.get('mhq-quiz', null), prev = LS.get('mhq-quiz-prev', null), st = LS.get('mhq-sets', null);
+  const list = (st && Array.isArray(st.list) ? st.list : []).filter(x => x && x.id && x.quiz).map(x => ({ id: String(x.id), quiz: normQuiz(x.quiz) }));
+  if (!list.length && prev) list.push({ id: uid(), quiz: normQuiz(prev) }); // 前の版で「とってある問題」
+  let cur = st && list.some(x => x.id === st.cur) ? st.cur : '';
+  const hit = list.find(x => x.id === ((raw && raw.setId) || cur));
+  if (raw && hit) hit.quiz = normQuiz(raw);
+  else if (raw || !list.length) { cur = uid(); list.push({ id: cur, quiz: normQuiz(raw || SAMPLE) }); }
+  H.sets = { cur: cur || list[0].id, list };
+  H.quiz = curSet().quiz;
+}
+function saveQuiz(quiet) {
+  const c = curSet(); c.quiz = H.quiz;
+  // keep：ほかのセットの画像も「使用中」と分かるようにする（古い版の画面が開いても片付けられない）
+  const keep = [...new Set(JSON.stringify(H.sets.list).match(/img:[\w-]+/g) || [])];
+  const ok = LS.set('mhq-sets', H.sets) && LS.set('mhq-quiz', { ...H.quiz, setId: c.id, keep });
+  if (!ok && quiet !== true) toast('ブラウザに保存できませんでした（画像が大きすぎる可能性）。「JSONで書き出し」で保存してください');
+  return ok;
+}
+function openSet(id) {
+  if (!H.sets.list.some(x => x.id === id)) return;
+  saveQuiz(); H.sets.cur = id; H.quiz = curSet().quiz; saveQuiz(); renderEditor(); scrollTo(0, 0); toast(`「${H.quiz.title}」に切り替えました`);
+}
+// 今のセットは残したまま、新しいセットを足して開く
+function addSet(quiz, msg) {
+  const old = H.sets.cur, id = uid();
+  if (H.sets.list.length >= 30) return toast('セットは30個までです。使わないセットを削除してください');
+  H.sets.list.push({ id, quiz }); H.sets.cur = id; H.quiz = quiz;
+  if (!saveQuiz(true)) {
+    H.sets.list.pop(); H.sets.cur = old; H.quiz = curSet().quiz; saveQuiz(true); renderEditor();
+    return toast('ブラウザの保存場所がいっぱいで、追加できませんでした。今の問題はそのままです', 5000);
+  }
+  renderEditor(); scrollTo(0, 0); toast(msg || `「${quiz.title}」を追加しました`);
+}
+const keepRules = () => { const { mode, revealFrom, teamMode, teams } = H.quiz; return { mode, revealFrom, teamMode, teams }; };
+function freeTitle(base) { const has = t => H.sets.list.some(x => x.quiz.title === t); let n = 1, t = base; while (has(t)) t = base + ++n; return t; }
+function delSet() {
+  if (H.sets.list.length < 2) return toast('セットが1つだけのときは削除できません');
+  if (!confirm(`「${H.quiz.title}」（${H.quiz.questions.length}問）を削除しますか？\n元に戻せません。残したいときは、先に「JSONで書き出し」をしてください。`)) return;
+  const i = H.sets.list.findIndex(x => x.id === H.sets.cur), t = H.quiz.title;
+  H.sets.list.splice(i, 1); H.sets.cur = H.sets.list[Math.max(0, i - 1)].id; H.quiz = curSet().quiz;
+  saveQuiz(); renderEditor(); scrollTo(0, 0); toast(`「${t}」を削除しました`);
+}
 function loadEncore(n) {
-  const q = H.quiz, mark = '①②'[n];
-  if (!confirm(q.encore ? `おかわり${mark}（10問）に切り替えますか？\n（元の問題は、とってあります）` : `おかわり${mark}（10問）を読み込みますか？\n今の問題はとっておくので、あとで「元の問題に戻す」で戻せます。`)) return;
-  if (!q.encore && !LS.set('mhq-quiz-prev', q)) return toast('今の問題をとっておけなかったので、中止しました。「JSONで書き出し」で保存してください', 5000);
-  H.quiz = normQuiz({ title: 'おかわりクイズ' + mark, mode: hasPoints(q.mode) ? q.mode : 'rank', revealFrom: q.revealFrom, teamMode: q.teamMode, teams: q.teams, encore: true, questions: ENCORES[n] });
-  saveQuiz(); renderEditor(); scrollTo(0, 0); toast(`おかわり${mark}を読み込みました`);
+  const mark = '①②'[n], title = 'おかわりクイズ' + mark, has = H.sets.list.find(x => x.quiz.encore && x.quiz.title === title);
+  if (has) return openSet(has.id);
+  addSet(normQuiz({ ...keepRules(), mode: hasPoints(H.quiz.mode) ? H.quiz.mode : 'rank', title, encore: true, questions: ENCORES[n] }));
 }
-function restoreQuiz() {
-  const p = LS.get('mhq-quiz-prev', null); if (!p) return toast('とってある問題がありません');
-  if (!confirm('元の問題に戻しますか？\n（おかわりの問題を書き直していた場合、その変更は消えます）')) return;
-  H.quiz = normQuiz(p); saveQuiz(); LS.del('mhq-quiz-prev'); renderEditor(); scrollTo(0, 0); toast('元の問題に戻しました');
-}
-function saveQuiz() { if (!LS.set('mhq-quiz', H.quiz)) toast('ブラウザに保存できませんでした（画像が大きすぎる可能性）。「JSONで書き出し」で保存してください'); }
+const setLabel = q => `${esc(q.title.trim() || '（タイトルなし）')}（${q.questions.length}問）`;
+const setsHTML = () => `<section class="card">
+      <h2>📚 問題セット</h2>
+      <p class="muted" style="margin:0 0 10px">押すと切り替わります。編集した内容は、セットごとに自動で保存されます。</p>
+      <div class="row sets">${H.sets.list.map(x => `<button class="btn setbtn ${x.id === H.sets.cur ? 'primary' : ''}" data-act="openSet" data-set="${esc(x.id)}" ${x.id === H.sets.cur ? 'aria-current="true"' : ''}>${x.id === H.sets.cur ? '✏️ ' : ''}${setLabel(x.quiz)}</button>`).join('')}</div>
+      <div class="row" style="margin-top:12px">
+        <button class="btn sm" data-act="newSet">＋ 新しいセットを作る</button>
+        <button class="btn sm" data-act="dupSet">今のセットを複製</button>
+        ${H.sets.list.length > 1 ? '<button class="btn sm" data-act="delSet">🗑 今のセットを削除</button>' : ''}
+      </div>
+    </section>`;
 
 // ---------- 新しい版への自動切り替え ----------
 // 公開のたびに APP_VER と version.txt を同じ値に更新する。ブラウザに古い版が残っていたら読み込み直す（ゲーム中はしない）
-const APP_VER = '2026-12-25-2025';
+const APP_VER = '2026-12-26-2317';
 async function checkUpdate() {
   if (H.view === 'game') return;
   try {
@@ -881,7 +930,9 @@ async function checkUpdate() {
 function hostInit() {
   loadClips(); checkUpdate();
   document.addEventListener('visibilitychange', () => { if (!document.hidden) checkUpdate(); });
-  H.quiz = normQuiz(LS.get('mhq-quiz', null) || SAMPLE);
+  loadSets(); if (LS.get('mhq-quiz', null) && saveQuiz()) LS.del('mhq-quiz-prev');
+  // 別のタブで編集されたら、こちらも読み直す（古い内容で上書きしない）
+  addEventListener('storage', e => { if (e.key !== 'mhq-quiz') return; loadSets(); if (H.view === 'edit') { renderEditor(); loadImgs(false).then(() => H.view === 'edit' && renderEditor()); } });
   renderEditor();
   H.imgsReady = loadImgs().then(() => { if (H.view === 'edit' && Object.keys(IMGS).length) renderEditor(); });
   document.addEventListener('keydown', e => {
@@ -906,10 +957,10 @@ function renderEditor() {
       <p>問題を作って「会場を開く」を押すと、ゲストはQRコードを読むだけで自分のスマホから参加できます。編集内容はこのブラウザに自動保存されます。</p></header>
     ${saved && saved.phase && saved.phase !== 'lobby' ? `<div class="card resume"><b>進行中のゲームがあります</b>（${saved.phase === 'final' ? '最終結果' : '第' + (saved.qi + 1) + '問'}・参加 ${Object.keys(saved.players || {}).length}人）
       <div class="row" style="margin-top:10px"><button class="btn primary" data-act="resume">続きから再開</button><button class="btn" data-act="discard">破棄する</button></div></div>` : ''}
-    ${q.encore && LS.get('mhq-quiz-prev', null) ? '<div class="card resume"><b>🍚 おかわりの問題を表示中です</b><div class="row" style="margin-top:10px"><button class="btn primary" data-act="restoreQ">↩ 元の問題に戻す</button></div></div>' : ''}
+    ${setsHTML()}
     <section class="card">
       <h2>基本設定</h2>
-      <label class="fld"><span>クイズのタイトル</span><input data-k="title" value="${esc(q.title)}" maxlength="40"></label>
+      <label class="fld"><span>クイズのタイトル（セットの名前）</span><input data-k="title" value="${esc(q.title)}" maxlength="40"></label>
       <div class="grid2">
         <label class="fld"><span>ルール</span><select data-k="mode">${MODES.map(m => `<option value="${m.id}" ${q.mode === m.id ? 'selected' : ''}>${m.name}</option>`).join('')}</select><em id="modeDesc">${esc(mode.desc)}</em></label>
       </div>
@@ -927,13 +978,16 @@ function renderEditor() {
     <section class="card" style="margin-top:20px">
       <h2>保存・読み込み</h2>
       <div class="row">
-        <button class="btn sm" data-act="export">⬇ JSONで書き出し</button>
+        <button class="btn sm" data-act="export">⬇ JSONで書き出し（今のセット）</button>
         <label class="btn sm">⬆ JSONファイルを読み込み<input type="file" accept=".json,application/json" hidden data-k="impfile"></label>
+      </div>
+      <p class="muted" style="margin:14px 0 8px">読み込んだファイルやテンプレートは、新しいセットとして追加されます。今の問題は消えません。</p>
+      <div class="row">
         <button class="btn sm" data-act="bonenkai">🍻 忘年会テンプレート①（要準備）</button>
         <button class="btn sm" data-act="bonenkai2">🎉 忘年会テンプレート②（準備ほぼなし）</button>
         <button class="btn sm" data-act="encore1">🍚 おかわり①（笑える10問・準備なし）</button>
         <button class="btn sm" data-act="encore2">🍚 おかわり②（笑える10問・準備なし）</button>
-        <button class="btn sm" data-act="sample">結婚式サンプルに戻す</button>
+        <button class="btn sm" data-act="sample">💒 結婚式サンプル</button>
       </div>
       <details style="margin-top:12px"><summary>🤖 AI（Claude など）に問題を作ってもらう</summary>
         <p class="muted" style="font-size:14px">下の文章をコピーして、〇〇の部分を書き換えてAIに送ってください。返ってきたJSONを下の欄に貼り付けて「貼り付けたJSONを読み込む」を押すと問題が入ります。</p>
@@ -949,7 +1003,7 @@ function renderEditor() {
         <div class="row" style="margin-top:8px"><button class="btn sm" data-act="importText">貼り付けたJSONを読み込む（今の問題と置き換え）</button><button class="btn sm" data-act="appendText">今の問題の後ろに追加</button></div>
       </details>
     </section>
-    <div class="startbar"><span class="muted">${q.questions.length}問 ・ ${esc(mode.name)}</span><button class="btn primary big" data-act="start">▶ 会場を開く</button></div>
+    <div class="startbar"><span class="muted"><b id="startName">${setLabel(q)}</b> ・ ${esc(mode.name)}</span><button class="btn primary big" data-act="start">▶ 会場を開く</button></div>
   </div>`;
   scrollTo(0, y);
 }
@@ -1005,12 +1059,15 @@ function readImage(file, cb, max = 1280) {
   };
   fr.readAsDataURL(file);
 }
-async function importJSON(text, append) {
+async function importJSON(text, append, asSet) {
   let data;
   try { data = JSON.parse(text.trim().replace(/^```(json)?/i, '').replace(/```$/, '')); } catch (e) { toast('JSONの形式が正しくありません'); return; }
+  if (asSet) data = { title: freeTitle('読み込んだクイズ'), ...keepRules(), ...(Array.isArray(data) ? { questions: data } : data) };
   const nq = normQuiz(data);
   if (!nq.questions.length) { toast('問題が見つかりませんでした'); return; }
   await absorbImages(nq);
+  if (asSet) nq.title = freeTitle(nq.title);
+  if (asSet) return addSet(nq, `「${nq.title}」（${nq.questions.length}問）を、新しいセットとして追加しました`);
   if (append) H.quiz.questions.push(...nq.questions);
   else { if (!Array.isArray(data)) { H.quiz.title = nq.title; if (data.mode) H.quiz.mode = nq.mode; } H.quiz.questions = nq.questions; }
   saveQuiz(); renderEditor(); toast(nq.questions.length + '問を読み込みました');
@@ -1020,7 +1077,7 @@ document.addEventListener('input', e => {
   const t = e.target, k = t.dataset.k; if (!k) return;
   const q = H.quiz;
   if (t.dataset.qi == null) {
-    if (k === 'title') q.title = t.value;
+    if (k === 'title') { q.title = t.value; const b = document.querySelector('.setbtn[aria-current]'), n = document.getElementById('startName'); if (b) b.textContent = '✏️ ' + new DOMParser().parseFromString(setLabel(q), 'text/html').body.textContent; if (n) n.innerHTML = setLabel(q); }
     else if (k === 'revealFrom') q.revealFrom = clampInt(t.value, 1, 50, 5);
     else if (k === 'teams') q.teams = t.value.split('\n').map(x => x.trim().slice(0, 16)).filter(Boolean).slice(0, 20);
     else return;
@@ -1045,7 +1102,7 @@ document.addEventListener('change', e => {
   else if (k === 'cimgfile' && t.files[0]) { const qq = H.quiz.questions[+t.dataset.qi], ci = +t.dataset.ci; readImage(t.files[0], async url => { const ref = await putImg(url); qq.choiceImages = qq.choices.map((_, i) => (qq.choiceImages || [])[i] || ''); qq.choiceImages[ci] = ref; saveQuiz(); renderEditor(); }, 1000); }
   else if (k === 'double') { H.quiz.questions[+t.dataset.qi].double = t.checked; saveQuiz(); }
   else if (k === 'grow') { H.quiz.questions[+t.dataset.qi].grow = t.checked; saveQuiz(); }
-  else if (k === 'impfile' && t.files[0]) { t.files[0].text().then(txt => importJSON(txt, false)); }
+  else if (k === 'impfile' && t.files[0]) { t.files[0].text().then(txt => importJSON(txt, false, true)); }
 });
 function editorAct(act, el) {
   const q = H.quiz, qs = q.questions, i = el.dataset.qi != null ? +el.dataset.qi : null;
@@ -1060,12 +1117,15 @@ function editorAct(act, el) {
     case 'clearImg': qs[i].image = ''; break;
     case 'clearAImg': qs[i].answerImage = ''; break;
     case 'clearCImg': qs[i].choiceImages[+el.dataset.ci] = ''; break;
-    case 'sample': if (!confirm('今の問題を消して、結婚式サンプルに戻しますか？')) return; H.quiz = normQuiz(SAMPLE); break;
-    case 'bonenkai': if (!confirm('今の問題を消して、忘年会テンプレート（10問）を読み込みますか？')) return; H.quiz = normQuiz(BONENKAI); saveQuiz(); renderEditor(); scrollTo(0, 0); toast('忘年会テンプレートを読み込みました'); return;
-    case 'bonenkai2': if (!confirm('今の問題を消して、忘年会テンプレート②（10問）を読み込みますか？')) return; H.quiz = normQuiz(BONENKAI2); saveQuiz(); renderEditor(); scrollTo(0, 0); toast('忘年会テンプレート②を読み込みました'); return;
+    case 'openSet': if (el.dataset.set !== H.sets.cur) openSet(el.dataset.set); return;
+    case 'newSet': addSet(normQuiz({ ...keepRules(), title: freeTitle('新しいクイズ'), questions: [{ text: '', choices: ['', '', '', ''], correct: 0, time: 20 }] }), '新しいセットを作りました。タイトルを付けてください'); document.querySelector('[data-k=title]')?.select(); return;
+    case 'dupSet': addSet(normQuiz({ ...structuredClone(q), title: freeTitle(q.title.slice(0, 32) + 'のコピー'), encore: false })); return;
+    case 'delSet': delSet(); return;
+    case 'sample': addSet(normQuiz(SAMPLE)); return;
+    case 'bonenkai': addSet(normQuiz({ ...BONENKAI, title: freeTitle(BONENKAI.title) })); return;
+    case 'bonenkai2': addSet(normQuiz({ ...BONENKAI2, title: freeTitle(BONENKAI2.title) })); return;
     case 'encore1': loadEncore(0); return;
     case 'encore2': loadEncore(1); return;
-    case 'restoreQ': restoreQuiz(); return;
     case 'export': {
       const blob = new Blob([JSON.stringify(q, (k, v) => typeof v === 'string' && v.startsWith('img:') ? (IMGS[v] || '') : v, 2)], { type: 'application/json' });
       const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = (q.title || 'quiz').replace(/[\\/:*?"<>|]/g, '_') + '.json'; a.click();
