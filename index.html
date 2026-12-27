@@ -695,11 +695,11 @@ const SFX = {
   },
   finalIntro() {
     const c = ac(); if (!c) return; const t = c.currentTime;
-    roll(t, 1.3); jajan(t + 1.3);
+    jajan(t);
   },
   roll(dur) { const c = ac(); if (!c) return; roll(c.currentTime, dur); },
   hit() {
-    // 2位以下の発表：「ジャジャーン！」（ドラムロールはこの前に鳴っている）
+    // 2位以下の発表：「ジャジャーン！」
     const c = ac(); if (!c) return; jajan(c.currentTime);
   },
   winner() {
@@ -928,7 +928,7 @@ const setsHTML = () => `<section class="card">
 
 // ---------- 新しい版への自動切り替え ----------
 // 公開のたびに APP_VER と version.txt を同じ値に更新する。ブラウザに古い版が残っていたら読み込み直す（ゲーム中はしない）
-const APP_VER = '2026-12-27-1013';
+const APP_VER = '2026-12-28-0001';
 async function checkUpdate() {
   if (H.view === 'game') return;
   try {
@@ -1528,18 +1528,18 @@ function next() {
       else { g.phase = 'final'; g.finalPos = revealN(finalList().length) + 1; SFX.finalIntro(); }
       break;
     case 'final': {
-      // ドラムロールで溜めてから発表
+      // ドラムロールで溜めるのは、1位と2位の同時発表だけ。ほかは押したらすぐ「ジャジャーン！」と発表
       if (finalDone() || H.rolling) return;
       if (g.finalPos <= 1) { // チーム優勝のあと：「ちなみに…」→ 個人ランキング
-        g.finalPos--; stopClips(); g.finalPos === 0 ? SFX.roll(2.2) : SFX.winner(); break;
+        g.finalPos--; stopClips(); g.finalPos === 0 ? SFX.hit() : SFX.winner(); break;
       }
-      const isWin = g.finalPos <= 3, dur = isWin ? ROLL_LEN : 2.2; // 1位だけ長めのドラムロール
-      H.rolling = true; renderHost(); SFX.roll(dur);
+      if (g.finalPos > 3) { g.finalPos--; SFX.hit(); break; }
+      H.rolling = true; renderHost(); SFX.roll(ROLL_LEN);
       setTimeout(() => {
         H.rolling = false; if (!H.game || H.game !== g) return;
-        g.finalPos = isWin ? 1 : g.finalPos - 1; isWin ? SFX.winner() : SFX.hit();
+        g.finalPos = 1; SFX.winner();
         renderHost(); broadcast(); saveGame();
-      }, dur * 1000);
+      }, ROLL_LEN * 1000);
       return;
     }
   }
