@@ -359,6 +359,18 @@ label.ic{cursor:pointer;display:inline-grid;place-items:center}
 .tiles.side .votes{font-size:min(2.1vw,3.7vh)}
 .ansbig .cap{font-size:calc(min(5.2vw,9.2vh)*var(--k,1))}
 .anscount{font-size:min(2.2vw,3.9vh)}
+/* 画像つきの問題は、画像をできるだけ大きく（問題文と秒数を少し詰める） */
+.qwrap.haspic .qmini{font-size:calc(min(4vw,7.1vh)*var(--k,1));max-height:17vh;padding:.5vh 1.2vw}
+.qwrap.haspic .cd{width:min(7.6vw,13vh);font-size:min(4.6vw,8vh)}
+.qwrap.haspic .stamp{font-size:min(3.8vw,6.6vh)}
+.qwrap.haspic{gap:.9vh}.qwrap.haspic .qbody{gap:1.2vw}
+.qbody>.qimg{flex:none;height:100%;width:auto;max-width:58%;object-fit:contain}
+.qbody>.qimg.half{max-width:40%}
+/* 回答数は下の帯の空いている所へ移して、その分も画像に使う */
+.qwrap.haspic .anscount{position:fixed;right:calc(var(--nextw,14vw) + 3.5vw);bottom:0;height:var(--ctrlh,7vh);display:flex;align-items:center;gap:.3em;font-size:min(2vw,3.6vh);white-space:nowrap;z-index:5}
+.stage:has(.haspic) .ctrl .hint{visibility:hidden}
+.tiles.tiles.one{grid-template-columns:minmax(0,1fr)}
+.tiles.pics{gap:1vh .7vw}.tiles.pics .tile{padding:.5vh .3vw}
 /* 司会者カンペ */
 .mcnote{background:#fffbe6;border:3px solid #f5b800;border-radius:16px;padding:14px 16px;margin-bottom:12px}
 .mcnote small{display:block;color:#7a5a00;font-size:13px;font-weight:700}
@@ -916,7 +928,7 @@ const setsHTML = () => `<section class="card">
 
 // ---------- 新しい版への自動切り替え ----------
 // 公開のたびに APP_VER と version.txt を同じ値に更新する。ブラウザに古い版が残っていたら読み込み直す（ゲーム中はしない）
-const APP_VER = '2026-12-26-2317';
+const APP_VER = '2026-12-27-1013';
 async function checkUpdate() {
   if (H.view === 'game') return;
   try {
@@ -1618,7 +1630,9 @@ function fitStage() {
   const col = $('.qbig') || $('.final'); if (col) shrink(col, () => stackFits(col), .2);
   const cap = $('.ansbig .cap'); if (cap) shrink(cap, () => cap.offsetHeight <= innerHeight * .16);
   const mini = $('.qmini'); if (mini) shrink(mini, () => mini.scrollHeight <= mini.clientHeight + 1, .25);
+  const ctrl = $('.ctrl'); if (ctrl) { const st = $('.stage').style; st.setProperty('--ctrlh', ctrl.offsetHeight + 'px'); st.setProperty('--nextw', ctrl.querySelector('.next').offsetWidth + 'px'); }
   const tiles = $('.tiles'); if (tiles) {
+    if (tiles.classList.contains('pics')) layPics(tiles);
     const tx = [...tiles.querySelectorAll('.tile .tx')];
     // 文節の切れ目での改行は許し、言葉の途中で切れない範囲でいちばん大きくする
     const ok = () => tx.every(t => t.offsetHeight <= t.parentElement.clientHeight * .92 && t.scrollWidth <= t.clientWidth + 1);
@@ -1627,6 +1641,25 @@ function fitStage() {
   }
   fitChips();
 }
+// 画像の選択肢は、縦長・横長に合わせて、いちばん大きく見える並べ方（横1列・2列など）を選ぶ
+function layPics(tiles) {
+  const n = tiles.children.length, im = [...tiles.querySelectorAll('.picbox img')];
+  if (!im.length || !im.every(x => x.naturalWidth)) return; // 読み込みが終わると、もう一度呼ばれる
+  const key = [H.game.room, H.game.qi, innerWidth, innerHeight, ...im.map(x => x.naturalWidth + 'x' + x.naturalHeight)].join();
+  if (H.picLay?.key !== key) { // 締め切りや票数の画面で並びが変わらないように、問題ごとに1回だけ決める
+    const W = tiles.clientWidth, h0 = tiles.clientHeight, tx = tiles.querySelector('.tx') ? innerHeight * .08 : 0;
+    let best = 0, cols = 2;
+    for (let c = 1; c <= n; c++) {
+      const rows = Math.ceil(n / c); if (rows * c - n > 1) continue;
+      const w = W / c - innerWidth * .013, h = h0 / rows - innerHeight * .02 - tx;
+      const area = im.reduce((a, x) => { const k = Math.min(w / x.naturalWidth, h / x.naturalHeight); return a + k * k * x.naturalWidth * x.naturalHeight; }, 0);
+      if (w > 0 && h > 0 && area > best) { best = area; cols = c; }
+    }
+    H.picLay = { key, cols };
+  }
+  tiles.style.gridTemplateColumns = `repeat(${H.picLay.cols},minmax(0,1fr))`;
+}
+document.addEventListener('load', e => { if (!ROOM && e.target.matches?.('.qbody img')) fitStage(); }, true);
 function fitChips() { const c = document.getElementById('chips'); if (c) shrink(c, () => c.scrollHeight <= c.clientHeight + 1, .5); }
 window.addEventListener('resize', () => { if (!ROOM) fitStage(); });
 // 「当日決める」問題の正解は、キーボードの数字キーで選ぶ（会場の画面には何も出さない）
@@ -1681,7 +1714,7 @@ function viewQuestion() {
   const big = showAns && cor >= 0 ? imgURL(q.answerImage) || pics[cor] : ''; // 正解発表では正解の画像を大きく
   // 画像は豆粒から始めて、制限時間の8割で全体の大きさに（途中で描き直しても続きから）
   const grow = ph === 'q' && q.grow !== false ? `animation:picgrow ${q.time * 800}ms linear ${-(Date.now() - g.qStart)}ms both` : '';
-  return `<div class="qwrap">
+  return `<div class="qwrap ${img || hasPics ? 'haspic' : ''}">
     <div class="qhead">
       ${multOf(g.qi) > 1 ? X2 : ''}
       <div class="qmini">${esc(q.text)}</div>
@@ -1690,8 +1723,8 @@ function viewQuestion() {
     </div>
     ${ph === 'q' ? `<div class="bar"><i id="cdbar" style="width:${remain / (q.time * 1000) * 100}%"></i></div>` : ''}
     <div class="qbody">
-      ${big ? `<div class="ansbig" style="--c:${COLORS[cor]}"><div class="cap"><small>正解は</small><span class="mk">${cor + 1}</span>${q.choices[cor].trim() ? `<span>${esc(q.choices[cor])}</span>` : ''}</div><div class="pic"><img src="${esc(big)}" alt=""></div></div>` : img ? `<img class="qimg" src="${esc(img)}" alt="">` : ''}
-      <div class="tiles n${q.choices.length} ${big ? 'side' : hasPics ? 'pics' : ''}">
+      ${big ? `<div class="ansbig" style="--c:${COLORS[cor]}"><div class="cap"><small>正解は</small><span class="mk">${cor + 1}</span>${q.choices[cor].trim() ? `<span>${esc(q.choices[cor])}</span>` : ''}</div><div class="pic"><img src="${esc(big)}" alt=""></div></div>` : img ? `<img class="qimg ${hasPics ? 'half' : ''}" src="${esc(img)}" alt="">` : ''}
+      <div class="tiles n${q.choices.length} ${big ? 'side' : hasPics ? 'pics' : img && q.choices.length <= 4 ? 'one' : ''}">
         ${q.choices.map((c, i) => `<div class="tile ${showAns ? (i === cor ? 'correct' : 'dim') : ''}" style="--c:${COLORS[i]};${showVotes || ph !== 'q' ? 'animation:none' : ''}">
           <span class="mk">${i + 1}</span>${pics[i] ? (big ? `<div class="sthumb"><img src="${esc(pics[i])}" alt=""></div>` : `<div class="picbox"><img src="${esc(pics[i])}" alt="" style="${grow}"></div>`) : ''}${big && pics[i] ? '' : c.trim() || !pics[i] ? `<span class="tx">${esc(c)}</span>` : ''}
           ${showVotes ? `<span class="votes"><b>${counts[i]}</b>票</span><i class="vbar" style="width:${counts[i] / mx * 100}%"></i>` : hasPics ? '' : '<span class="votes wait"><b>0</b>票</span>'}
